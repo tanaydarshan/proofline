@@ -10,6 +10,8 @@ export { normalise, gateEvents } from './normalise.js';
 export { selectVersion } from './select.js';
 export { scopeVerdict, type ScopeVerdict } from './scope.js';
 export { classifyApproval, type ApprovalTiming } from './classify.js';
+export { lookupAnchor, type AnchorLookup } from './anchor.js';
+export { evaluateRule, type RuleContext, type RuleOutcome } from './rule.js';
 export type * from './events.js';
 export type * from './approvals.js';
 export type * from './retrieval.js';
