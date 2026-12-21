@@ -1,4 +1,11 @@
 // Public surface of the engine. Bharath owns this package.
-// Contract types (verdict.ts) and the engine modules are exported from here as they land.
+// Contract types and the engine modules are exported from here as they land.
 
 export const ENGINE_VERSION = '0.1.0';
+
+export * from './verdict.js';
+export type * from './events.js';
+export type * from './approvals.js';
+export type * from './retrieval.js';
+export type * from './policy.js';
+export type * from './evaluation.js';
