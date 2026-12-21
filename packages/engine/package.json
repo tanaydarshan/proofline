@@ -6,6 +6,16 @@
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./verdict": {
+      "types": "./dist/verdict.d.ts",
+      "default": "./dist/verdict.js"
+    }
+  },
   "files": [
     "dist"
   ],
