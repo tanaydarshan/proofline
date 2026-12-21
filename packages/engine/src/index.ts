@@ -8,6 +8,7 @@ export { canonicalJson, evaluationKey } from './key.js';
 export { parseJiraTimestamp } from './time.js';
 export { normalise, gateEvents } from './normalise.js';
 export { selectVersion } from './select.js';
+export { scopeVerdict, type ScopeVerdict } from './scope.js';
 export type * from './events.js';
 export type * from './approvals.js';
 export type * from './retrieval.js';
