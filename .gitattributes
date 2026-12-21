@@ -1,0 +1,3 @@
+# Hooks and shell scripts must keep LF line endings, or sh cannot run them on any OS.
+*.sh text eol=lf
+.githooks/* text eol=lf

@@ -1,0 +1,84 @@
+/* Atlassian design tokens with light-theme fallbacks. view.theme.enable() supplies dark values. */
+:root {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+  font-size: 14px;
+  line-height: 1.43;
+  color: var(--ds-text, #172b4d);
+  background: var(--ds-surface, #ffffff);
+}
+
+body {
+  margin: 0;
+}
+
+.pl-page {
+  max-width: 1080px;
+  padding: 24px 32px;
+}
+
+.pl-header {
+  margin-bottom: 16px;
+}
+
+.pl-title {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 600;
+}
+
+.pl-subtitle,
+.pl-muted {
+  margin: 4px 0 0;
+  color: var(--ds-text-subtle, #44546f);
+}
+
+.pl-tabs {
+  display: flex;
+  gap: 4px;
+  border-bottom: 2px solid var(--ds-border, #091e4224);
+  margin-bottom: 24px;
+}
+
+.pl-tab {
+  font: inherit;
+  padding: 8px 12px;
+  border: none;
+  background: none;
+  color: var(--ds-text-subtle, #44546f);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -2px;
+}
+
+.pl-tab:hover {
+  color: var(--ds-text, #172b4d);
+}
+
+.pl-tab[aria-current='page'] {
+  color: var(--ds-text-selected, #0c66e4);
+  border-bottom-color: var(--ds-border-selected, #0c66e4);
+  font-weight: 600;
+}
+
+.pl-tab:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 2px;
+}
+
+.pl-main h2 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.pl-panel {
+  padding: 4px 0;
+}
+
+.pl-message {
+  padding: 8px 0;
+}
+
+.pl-message--error {
+  color: var(--ds-text-danger, #ae2e24);
+}

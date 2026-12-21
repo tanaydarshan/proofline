@@ -1,0 +1,85 @@
+# ProofLine manifest. Only Tanay edits this file.
+# Scopes stay exactly read:jira-work, read:servicedesk-request and storage:app.
+modules:
+  jira:globalPage:
+    - key: proofline-page
+      title: ProofLine
+      resource: main
+      resolver:
+        function: resolver
+  jira:issueContext:
+    - key: proofline-issue-panel
+      title: ProofLine
+      label: ProofLine
+      resource: main
+      resolver:
+        function: resolver
+  rovo:agent:
+    - key: proofline-agent
+      name: ProofLine
+      description: Checks whether Jira changes followed their approval policy, before and after work starts.
+      prompt: >
+        You help people and auditors check Jira changes against approval policies.
+        For one work item, call check-change-compliance with its key. It returns either
+        a recorded verdict (the item already entered a gated status), a pre-flight
+        answer (it has not yet), or a link to where ProofLine shows the answer.
+        For questions about many work items, call find-change-exceptions with the
+        project key and the number of days. Report only what the actions return.
+        Never guess a verdict, never name approvers, and never use the word "bypass".
+        If an action says the person cannot view a work item, repeat that message and
+        nothing else about it. Always include the links the action returns.
+      conversationStarters:
+        - Is CHG-2 compliant?
+        - Can I start implementing CHG-5?
+        - Which changes in CHG went live before approval in the last 7 days?
+      actions:
+        - check-change-compliance
+        - find-change-exceptions
+  action:
+    - key: check-change-compliance
+      name: Check change compliance
+      function: rovo-action
+      actionVerb: GET
+      description: Returns ProofLine's verdict, or a pre-flight answer, for one Jira work item, with links to the evidence.
+      inputs:
+        issueKey:
+          title: Issue key
+          type: string
+          required: true
+          description: The work item key, for example CHG-123.
+    - key: find-change-exceptions
+      name: Find change exceptions
+      function: rovo-exceptions
+      actionVerb: GET
+      description: Lists work items in a project that did not follow their approval policy over a period, with reasons and a link to the full audit.
+      inputs:
+        projectKey:
+          title: Project key
+          type: string
+          required: true
+          description: The project key, for example CHG.
+        days:
+          title: Days to look back
+          type: integer
+          required: false
+          description: How many days back to look. Default 7, at most 90.
+  function:
+    - key: resolver
+      handler: index.handler
+    - key: rovo-action
+      handler: index.rovoAction
+    - key: rovo-exceptions
+      handler: index.rovoExceptions
+resources:
+  - key: main
+    path: packages/ui/dist
+permissions:
+  scopes:
+    - read:jira-work
+    - read:servicedesk-request
+    - storage:app
+app:
+  # Placeholder. Tanay runs `forge register` once, which writes the real app id here.
+  id: ari:cloud:ecosystem::app/00000000-0000-0000-0000-000000000000
+  runtime:
+    name: nodejs22.x

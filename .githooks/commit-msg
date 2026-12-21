@@ -1,0 +1,18 @@
+#!/bin/sh
+# Team rule: commit messages carry no attribution lines and no assistant or AI mentions.
+# The file names CLAUDE.md and .claude/ are allowed.
+
+msg_file="$1"
+body=$(grep -v '^#' "$msg_file" | sed -e 's/CLAUDE\.md//g' -e 's#\.claude/##g')
+
+if printf '%s\n' "$body" | grep -Eiq 'claude|anthropic|co-authored-by|generated (with|by)|signed-off-by'; then
+  echo "commit-msg: remove attribution lines and assistant mentions from the message." >&2
+  exit 1
+fi
+
+if printf '%s\n' "$body" | grep -Eq '(^|[^A-Za-z])AI([^A-Za-z]|$)'; then
+  echo "commit-msg: remove the word AI from the message." >&2
+  exit 1
+fi
+
+exit 0

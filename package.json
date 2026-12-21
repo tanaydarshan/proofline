@@ -1,0 +1,33 @@
+{
+  "name": "proofline",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ProofLine: proof that Jira changes followed their approval policy, before, after and across.",
+  "license": "UNLICENSED",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "prepare": "node scripts/install-hooks.mjs",
+    "build": "npm run build -w @proofline/engine && npm run build -w @proofline/ui",
+    "typecheck": "npm run build -w @proofline/engine && npm run typecheck --workspaces --if-present && tsc -p tsconfig.json --noEmit",
+    "lint": "eslint .",
+    "test": "npm run build -w @proofline/engine && npm run test --workspaces --if-present && vitest run",
+    "purity": "node scripts/check-purity.mjs",
+    "check": "npm run purity && npm run typecheck && npm run lint && npm test && npm run build"
+  },
+  "dependencies": {
+    "@forge/api": "^8.6.1",
+    "@forge/kvs": "^2.1.5",
+    "@forge/resolver": "^2.0.2",
+    "@proofline/engine": "0.1.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^26.6.12",
+    "eslint": "^10.17.0",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}
