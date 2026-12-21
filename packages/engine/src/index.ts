@@ -6,6 +6,7 @@ export const ENGINE_VERSION = '0.1.0';
 export * from './verdict.js';
 export { canonicalJson, evaluationKey } from './key.js';
 export { parseJiraTimestamp } from './time.js';
+export { normalise, gateEvents } from './normalise.js';
 export type * from './events.js';
 export type * from './approvals.js';
 export type * from './retrieval.js';

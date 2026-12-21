@@ -4,3 +4,4 @@ One line per finished task: time (IST), owner, task, and where it lives.
 
 - 22 Dec, Tanay: repo skeleton, CI, commit-msg hook, full MVP manifest, UI shell with Investigate, Audit and Policies tabs plus the issue panel, Rovo agent with `check-change-compliance` and `find-change-exceptions` (link-only tier with the D1 and D2 probes).
 - 22 Dec 01:04, Bharath: engine contract types, with 28 reason codes and their text in `verdict.ts`, in `packages/engine/src`.
+- 22 Dec 01:15, Bharath: engine timeline, `time.ts` and `normalise.ts` with the initial-gate tests, in `packages/engine/src`.
