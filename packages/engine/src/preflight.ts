@@ -1,202 +1,192 @@
-// Pre-flight (plan U2): "Ready to start?" before a request enters a guarded status. The same policies and
-// rules as a recorded verdict, asked as if the work started at nowMs. Results are never stored and never
-// NON_COMPLIANT, because nothing has happened yet.
+// "Ready to start?" (plan U2): the normal rule decision, asked about a gate at the current time.
+// A pre-flight result is never stored and never says NON_COMPLIANT, because nothing has happened yet.
 
 import { lookupAnchor } from './anchor.js';
 import type { ApprovalCycle } from './approvals.js';
-import type {
-  Evaluation,
-  EvaluationInput,
-  EvidenceRef,
-  InvestigationResult,
-  NotApplicableRecord,
-} from './evaluation.js';
-import type { CanonicalEvent, EpochMs, IssueFields, Timeline } from './events.js';
-import { rollUp } from './issue.js';
+import { classifyApproval } from './classify.js';
+import type { Evaluation, EvaluationInput, InvestigationResult, NotApplicableRecord } from './evaluation.js';
+import type { CanonicalEvent, EpochMs } from './events.js';
+import { byPolicy, rollUp } from './issue.js';
 import { evaluationKey } from './key.js';
 import { normalise } from './normalise.js';
-import type { ApprovalRule, PolicyRule, PolicyVersion, PriorStatusRule, Scope } from './policy.js';
-import type { Completeness } from './retrieval.js';
-import type { ScopeVerdict } from './scope.js';
+import type { ApprovalRule, PolicyRule, PolicyVersion, PriorStatusRule } from './policy.js';
+import { evaluateRule } from './rule.js';
+import { scopeVerdict } from './scope.js';
 import { selectVersion } from './select.js';
-import { stepEvidence } from './step.js';
+import { evaluateRequiredStep } from './step.js';
 import { Reason, verdictOf, type PersistedVerdict, type ReasonCode } from './verdict.js';
 
-interface Answer {
-  reason: ReasonCode;
-  evidence: EvidenceRef[];
+/** What a pre-flight says for each answer the normal decision can give. Never a NON_COMPLIANT code. */
+function preflightReason(reason: ReasonCode, named: ApprovalCycle[]): ReasonCode {
+  switch (reason) {
+    case 'APPROVED_BEFORE_GATE':
+      return Reason.PREFLIGHT_APPROVED;
+    case 'APPROVAL_NOT_COMPLETED_AT_GATE':
+      return named.some((cycle) => cycle.decision === 'PENDING')
+        ? Reason.PREFLIGHT_APPROVAL_PENDING
+        : Reason.PREFLIGHT_APPROVAL_DECLINED;
+    case 'APPROVAL_ABSENT_UNPROVEN':
+      return Reason.PREFLIGHT_APPROVAL_NOT_FOUND;
+    case 'ANCHOR_NEVER_OCCURRED':
+      return Reason.PREFLIGHT_STEP_NOT_TAKEN;
+    case 'APPROVAL_PREDATES_ANCHOR':
+      return Reason.PREFLIGHT_APPROVED_BEFORE_STEP;
+    default:
+      // Any other accusing answer (an approval that completes after "now" can only be clock skew)
+      // becomes "cannot tell". The rest are already INCONCLUSIVE and pass through.
+      return verdictOf(reason) === 'NON_COMPLIANT' ? Reason.ORDERING_AMBIGUOUS : reason;
+  }
 }
 
-function approvalEvidence(cycle: ApprovalCycle): EvidenceRef {
-  return {
-    kind: 'APPROVAL',
-    id: cycle.evidenceId,
-    atMs: cycle.completedMs,
-    note: `${cycle.name}: ${cycle.decision.toLowerCase()}`,
-  };
+/** The same for a required-step rule (plan U3): a step not taken yet is "not ready", never a breach. */
+function preflightStepReason(reason: ReasonCode): ReasonCode {
+  switch (reason) {
+    case 'REQUIRED_STEP_BEFORE_GATE':
+      return Reason.PREFLIGHT_STEP_DONE;
+    case 'REQUIRED_STEP_SKIPPED':
+      return Reason.PREFLIGHT_REQUIRED_STEP_MISSING;
+    default:
+      return verdictOf(reason) === 'NON_COMPLIANT' ? Reason.REQUIRED_STEP_UNOBSERVABLE : reason;
+  }
 }
 
-/** The synthetic "if it started now" event for one rule. */
-function startNow(issueId: string, statusId: string | null, rule: PolicyRule, nowMs: EpochMs): CanonicalEvent {
-  return {
+export function preflight(input: EvaluationInput, gateStatusId: string, nowMs: EpochMs): InvestigationResult {
+  const { issue, retrieval } = input;
+  const base = normalise(issue, input.changelog, retrieval.changelog.completeness === 'COMPLETE');
+  const gate: CanonicalEvent = {
     kind: 'STATUS_ENTERED',
-    id: `${issueId}:preflight:${rule.ruleId}`,
+    id: `${issue.issueId}:preflight:${gateStatusId}`,
     atMs: nowMs,
-    seq: Number.MAX_SAFE_INTEGER,
+    seq: base.events.length,
     actorType: 'UNKNOWN',
-    toStatusId: rule.gateStatusIds[0] ?? '',
-    fromStatusId: statusId,
+    toStatusId: gateStatusId,
+    fromStatusId: issue.statusId,
     origin: 'PREFLIGHT',
   };
-}
+  const timeline = { ...base, events: [...base.events, gate] };
 
-export function preflightApproval(
-  rule: ApprovalRule,
-  approvals: ApprovalCycle[],
-  completeness: Completeness,
-  anchorMs: EpochMs | null | 'NEVER' | 'UNOBSERVABLE',
-  nowMs: EpochMs,
-): Answer {
-  const named = approvals.filter((cycle) => cycle.name === rule.approvalName);
-  const evidence = named.map(approvalEvidence);
-  const answer = (reason: ReasonCode): Answer => ({ reason, evidence });
-
-  if (anchorMs === 'UNOBSERVABLE') return answer(Reason.ANCHOR_UNOBSERVABLE);
-  const counts = (cycle: ApprovalCycle) =>
-    cycle.decision === 'APPROVED' &&
-    cycle.completedMs !== null &&
-    cycle.completedMs <= nowMs &&
-    (typeof anchorMs !== 'number' || cycle.completedMs >= anchorMs);
-  // One approval that counts is enough, even if other pages were not read.
-  if (anchorMs !== 'NEVER' && named.some(counts)) return answer(Reason.READY_APPROVED);
-  if (rule.windowMs !== null && anchorMs !== 'NEVER') return answer(Reason.READY_WITHIN_WINDOW);
-
-  if (completeness === 'FAILED') return answer(Reason.APPROVAL_UNREADABLE);
-  if (completeness !== 'COMPLETE') return answer(Reason.APPROVAL_RETRIEVAL_INCOMPLETE);
-  if (anchorMs === 'NEVER') return answer(Reason.NOT_READY_STEP_MISSING);
-  if (named.some((cycle) => cycle.decision === 'PENDING')) return answer(Reason.NOT_READY_PENDING);
-  if (named.some((cycle) => cycle.decision === 'UNKNOWN')) return answer(Reason.APPROVAL_UNREADABLE);
-  if (named.some((cycle) => cycle.decision === 'APPROVED' && cycle.completedMs === null)) {
-    return answer(Reason.TIMESTAMP_MISSING);
-  }
-  if (named.some((cycle) => cycle.decision === 'DECLINED')) return answer(Reason.NOT_READY_DECLINED);
-  return answer(Reason.NOT_READY_NO_APPROVAL);
-}
-
-function preflightStep(timeline: Timeline, gate: CanonicalEvent, rule: PriorStatusRule): Answer {
-  const step = lookupAnchor(timeline, gate, rule.requiredPriorStatusIds);
-  if (step.kind === 'FOUND') {
-    return { reason: Reason.READY_STEP_DONE, evidence: [stepEvidence(timeline, step.eventId, step.atMs)] };
-  }
-  return {
-    reason: step.kind === 'NEVER' ? Reason.NOT_READY_STEP_MISSING : Reason.REQUIRED_STEP_UNOBSERVABLE,
-    evidence: [],
-  };
-}
-
-/** "If it started now" uses the request's project and work type now, read from the issue itself. */
-function scopeNow(issue: IssueFields, scope: Scope): ScopeVerdict {
-  const anyType = scope.issueTypeIds.length === 0;
-  if (issue.projectId !== null && !scope.projectIds.includes(issue.projectId)) return 'OUT';
-  if (!anyType && issue.issueTypeId !== null && !scope.issueTypeIds.includes(issue.issueTypeId)) return 'OUT';
-  return issue.projectId === null || (!anyType && issue.issueTypeId === null) ? 'UNKNOWN' : 'IN';
-}
-
-function byPolicy(versions: PolicyVersion[]): PolicyVersion[][] {
-  const groups = new Map<string, PolicyVersion[]>();
-  for (const version of versions) {
-    groups.set(version.policyId, [...(groups.get(version.policyId) ?? []), version]);
-  }
-  return [...groups.keys()].sort().map((policyId) => groups.get(policyId) ?? []);
-}
-
-/** "Ready to start?" for every rule whose guarded status the request is not in yet. */
-export function preflight(input: EvaluationInput, nowMs: EpochMs): InvestigationResult {
-  const { issue, retrieval } = input;
-  const timeline = normalise(issue, input.changelog, retrieval.changelog.completeness === 'COMPLETE');
   const evaluations: Evaluation[] = [];
   const notApplicable: NotApplicableRecord[] = [];
+  const skipped = (policyId: string | null, reason: NotApplicableRecord['reason']) =>
+    notApplicable.push({ policyId, ruleId: null, gateEventId: gate.id, gateAtMs: nowMs, reason });
+
+  const add = (version: PolicyVersion, rule: PolicyRule, reason: ReasonCode, extra: Partial<Evaluation>) => {
+    const verdict = verdictOf(reason) as PersistedVerdict;
+    const parts = {
+      issueId: issue.issueId,
+      policyId: version.policyId,
+      policyVersion: version.version,
+      ruleId: rule.ruleId,
+      gateEventId: gate.id,
+    };
+    evaluations.push({
+      ...parts,
+      key: evaluationKey(parts),
+      issueKey: issue.issueKey,
+      policy: {
+        hash: version.hash,
+        name: version.name,
+        ruleDisplay: rule.display,
+        effectiveFromMs: version.effectiveFromMs,
+        publishedAtMs: version.publishedAtMs,
+      },
+      gateAtMs: nowMs,
+      gateActorType: 'UNKNOWN',
+      verdict,
+      reason,
+      // Nothing is stored, so nothing is final.
+      final: false,
+      evidence: [],
+      toleranceMs: Math.max(version.clockToleranceMs, input.observedSkewMs),
+      reevaluateAtMs: null,
+      retrievedAtMs: retrieval.finishedAtMs,
+      engineVersion: input.engineVersion,
+      retrieval: {
+        stable: retrieval.stable,
+        issue: retrieval.issue.completeness,
+        approvals: retrieval.approvals.completeness,
+        changelog: retrieval.changelog.completeness,
+      },
+      ...extra,
+    });
+  };
 
   for (const versions of byPolicy(input.policyVersions)) {
-    const policyId = versions[0]?.policyId ?? '';
+    const policyId = versions[0]?.policyId ?? null;
     const selection = selectVersion(versions, nowMs, input.observedSkewMs);
     if (selection.kind !== 'VERSION') {
-      notApplicable.push({
-        policyId,
-        ruleId: null,
-        gateEventId: null,
-        gateAtMs: null,
-        reason: Reason.NO_POLICY_VERSION_AT_GATE_TIME,
-      });
+      skipped(policyId, Reason.NO_POLICY_VERSION_AT_GATE_TIME);
       continue;
     }
     const version = selection.version;
-    for (const rule of version.rules) {
-      // Already in the guarded status: the recorded verdict answers, not pre-flight.
-      if (issue.statusId !== null && rule.gateStatusIds.includes(issue.statusId)) continue;
-      const gate = startNow(issue.issueId, issue.statusId, rule, nowMs);
-      const scope = scopeNow(issue, version.scope);
-      if (scope === 'OUT') {
-        notApplicable.push({ policyId, ruleId: rule.ruleId, gateEventId: null, gateAtMs: null, reason: Reason.OUT_OF_SCOPE });
-        continue;
-      }
+    const rules = version.rules.filter((rule) => rule.gateStatusIds.includes(gateStatusId));
+    if (rules.length === 0) continue;
 
-      let answer: Answer;
+    const scope = scopeVerdict(timeline, gate, version.scope);
+    if (scope === 'OUT') {
+      skipped(policyId, Reason.OUT_OF_SCOPE);
+      continue;
+    }
+    for (const rule of rules) {
       if (scope === 'UNKNOWN') {
-        answer = { reason: Reason.SCOPE_UNRESOLVABLE, evidence: [] };
-      } else if (!retrieval.stable) {
-        answer = { reason: Reason.DATA_CHANGED_DURING_READ, evidence: [] };
+        add(version, rule, Reason.SCOPE_UNRESOLVABLE, {});
       } else if (rule.approvalName === undefined) {
-        answer = preflightStep(timeline, gate, rule);
+        addStepRule(version, rule);
       } else {
-        let anchorMs: EpochMs | null | 'NEVER' | 'UNOBSERVABLE' = null;
-        if (rule.anchor) {
-          const anchor = lookupAnchor(timeline, gate, rule.anchor.statusIds);
-          anchorMs = anchor.kind === 'FOUND' ? anchor.atMs : anchor.kind;
-        }
-        answer = preflightApproval(rule, input.approvals, retrieval.approvals.completeness, anchorMs, nowMs);
+        addApprovalRule(version, rule);
       }
-
-      const parts = {
-        issueId: issue.issueId,
-        policyId,
-        policyVersion: version.version,
-        ruleId: rule.ruleId,
-        gateEventId: gate.id,
-      };
-      evaluations.push({
-        ...parts,
-        key: evaluationKey(parts),
-        issueKey: issue.issueKey,
-        policy: {
-          hash: version.hash,
-          name: version.name,
-          ruleDisplay: rule.display,
-          effectiveFromMs: version.effectiveFromMs,
-          publishedAtMs: version.publishedAtMs,
-        },
-        gateAtMs: null,
-        gateActorType: 'UNKNOWN',
-        verdict: verdictOf(answer.reason) as PersistedVerdict,
-        reason: answer.reason,
-        final: false,
-        evidence: answer.evidence,
-        toleranceMs: Math.max(version.clockToleranceMs, input.observedSkewMs),
-        reevaluateAtMs: null,
-        retrievedAtMs: retrieval.finishedAtMs,
-        engineVersion: input.engineVersion,
-        retrieval: {
-          stable: retrieval.stable,
-          issue: retrieval.issue.completeness,
-          approvals: retrieval.approvals.completeness,
-          changelog: retrieval.changelog.completeness,
-        },
-      });
     }
   }
 
+  function addStepRule(version: PolicyVersion, rule: PriorStatusRule): void {
+    const outcome = evaluateRequiredStep(timeline, gate, rule, retrieval.stable);
+    add(version, rule, preflightStepReason(outcome.reason), {
+      // The made-up gate event has no Jira record to link to.
+      evidence: outcome.evidence.filter((ref) => ref.id !== gate.id),
+    });
+  }
+
+  function addApprovalRule(version: PolicyVersion, rule: ApprovalRule): void {
+    const toleranceMs = Math.max(version.clockToleranceMs, input.observedSkewMs);
+    const anchor = rule.anchor ? lookupAnchor(timeline, gate, rule.anchor.statusIds) : null;
+    // Before starting, the approval has to be complete already, so a window after the gate does not apply.
+    const outcome = evaluateRule({
+      rule: { ...rule, windowMs: null },
+      gate,
+      anchor,
+      approvals: input.approvals,
+      approvalsCompleteness: retrieval.approvals.completeness,
+      stable: retrieval.stable,
+      toleranceMs,
+      // The rule treats a pending approval within the tolerance of the gate as "might finish right now".
+      // Pre-flight asks whether it is complete already, so it is judged just past that band.
+      nowMs: nowMs + toleranceMs + 1,
+    });
+
+    const named = input.approvals.filter((cycle) => cycle.name === rule.approvalName);
+    const anchorMs = anchor?.kind === 'FOUND' ? anchor.atMs : null;
+    const completed = named
+      .filter(
+        (cycle) =>
+          cycle.decision === 'APPROVED' &&
+          cycle.completedMs !== null &&
+          classifyApproval(cycle.completedMs, nowMs, null, anchorMs, toleranceMs) === 'BEFORE_GATE',
+      )
+      .map((cycle) => cycle.completedMs as EpochMs);
+    const reason = preflightReason(outcome.reason, named);
+
+    add(version, rule, reason, {
+      // The made-up gate event has no Jira record to link to.
+      evidence: outcome.evidence.filter((ref) => ref.id !== gate.id),
+      preflight: {
+        approvalName: rule.approvalName,
+        approvalCompletedAtMs: reason === Reason.PREFLIGHT_APPROVED ? Math.max(...completed) : null,
+      },
+    });
+  }
+
   if (evaluations.length === 0 && notApplicable.length === 0) {
-    notApplicable.push({ policyId: null, ruleId: null, gateEventId: null, gateAtMs: null, reason: Reason.NO_GATE_EVENT });
+    skipped(null, input.policyVersions.length === 0 ? Reason.NO_POLICY_VERSION_AT_GATE_TIME : Reason.NO_GATE_EVENT);
   }
 
   return {
@@ -205,6 +195,58 @@ export function preflight(input: EvaluationInput, nowMs: EpochMs): Investigation
     issueKey: issue.issueKey,
     generatedAtMs: nowMs,
     retrieval,
+    evaluations,
+    notApplicable,
+    headline: rollUp(evaluations.map((evaluation) => evaluation.verdict)),
+  };
+}
+
+/**
+ * Pre-flight for every status a policy guards, except the one the work item is in now. This is what the
+ * screens and Rovo ask: "can this start?", without the caller having to know which statuses are gated.
+ */
+export function preflightAll(input: EvaluationInput, nowMs: EpochMs): InvestigationResult {
+  const gateStatusIds = [
+    ...new Set(input.policyVersions.flatMap((version) => version.rules.flatMap((rule) => rule.gateStatusIds))),
+  ]
+    .filter((statusId) => statusId !== input.issue.statusId)
+    .sort();
+  if (gateStatusIds.length === 0) {
+    return {
+      mode: 'PREFLIGHT',
+      issueId: input.issue.issueId,
+      issueKey: input.issue.issueKey,
+      generatedAtMs: nowMs,
+      retrieval: input.retrieval,
+      evaluations: [],
+      notApplicable: [
+        {
+          policyId: null,
+          ruleId: null,
+          gateEventId: `${input.issue.issueId}:preflight`,
+          gateAtMs: nowMs,
+          reason: input.policyVersions.length === 0 ? Reason.NO_POLICY_VERSION_AT_GATE_TIME : Reason.NO_GATE_EVENT,
+        },
+      ],
+      headline: 'NOT_APPLICABLE',
+    };
+  }
+
+  const results = gateStatusIds.map((statusId) => preflight(input, statusId, nowMs));
+  const evaluations = results.flatMap((result) => result.evaluations);
+  const seen = new Set<string>();
+  const notApplicable = results
+    .flatMap((result) => result.notApplicable)
+    // A policy that does not cover this work item says nothing about whether it can start.
+    .filter((record) => record.reason !== Reason.OUT_OF_SCOPE)
+    .filter((record) => {
+      const key = `${record.policyId ?? ''}|${record.reason}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  return {
+    ...results[0]!,
     evaluations,
     notApplicable,
     headline: rollUp(evaluations.map((evaluation) => evaluation.verdict)),

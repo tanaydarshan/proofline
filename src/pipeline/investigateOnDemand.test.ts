@@ -72,7 +72,7 @@ describe('investigateOnDemand', () => {
     const notReady = await pending.pipeline.run('CHG-1');
     expect(notReady?.mode).toBe('PREFLIGHT');
     expect(notReady?.headline).toBe('INCONCLUSIVE');
-    expect(notReady?.evaluations[0]?.reason).toBe('NOT_READY_PENDING');
+    expect(notReady?.evaluations[0]?.reason).toBe('PREFLIGHT_APPROVAL_PENDING');
     // Only "checked, nothing to judge yet" is stored: no pre-flight row.
     expect([...pending.results.rows.values()].map((stored) => stored.rows)).toEqual([[]]);
 
@@ -80,7 +80,7 @@ describe('investigateOnDemand', () => {
     const ready = await approved.pipeline.run('CHG-1');
     expect(ready?.mode).toBe('PREFLIGHT');
     expect(ready?.headline).toBe('COMPLIANT');
-    expect(ready?.evaluations[0]?.reason).toBe('READY_APPROVED');
+    expect(ready?.evaluations[0]?.reason).toBe('PREFLIGHT_APPROVED');
   });
 
   it('gives no pre-flight for a closed request that never started', async () => {

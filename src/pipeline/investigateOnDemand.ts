@@ -5,7 +5,7 @@
 import {
   ENGINE_VERSION,
   evaluateIssue,
-  preflight,
+  preflightAll,
   type EvaluationInput,
   type InvestigationResult,
   type IssueFields,
@@ -87,7 +87,7 @@ export function makePipeline(deps: PipelineDeps): InvestigatePipeline {
 
       // Not in any guarded status yet, and still open: answer "ready to start?" instead.
       if (record.evaluations.length === 0 && evidence.statusCategory !== 'done') {
-        const ahead = preflight(input, nowMs);
+        const ahead = preflightAll(input, nowMs);
         if (ahead.evaluations.length > 0) return ahead;
       }
       return record;

@@ -17,7 +17,7 @@ export function rollUp(verdicts: Verdict[]): Verdict {
   return order.find((verdict) => verdicts.includes(verdict)) ?? 'NOT_APPLICABLE';
 }
 
-function byPolicy(versions: PolicyVersion[]): PolicyVersion[][] {
+export function byPolicy(versions: PolicyVersion[]): PolicyVersion[][] {
   const groups = new Map<string, PolicyVersion[]>();
   for (const version of versions) {
     groups.set(version.policyId, [...(groups.get(version.policyId) ?? []), version]);

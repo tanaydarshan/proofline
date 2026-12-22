@@ -40,8 +40,9 @@ describe('ResultView', () => {
     const pending = {
       ...SAMPLE_RESULT.evaluations[0]!,
       verdict: 'INCONCLUSIVE' as const,
-      reason: 'NOT_READY_PENDING' as const,
-      reasonText: 'The approval is still pending.',
+      reason: 'PREFLIGHT_APPROVAL_PENDING' as const,
+      reasonText: 'The required approval is still pending.',
+      preflight: { approvalName: 'Authorize', approvalCompletedAtMs: null },
       gateAtMs: null,
       evidence: []
     };
@@ -50,7 +51,7 @@ describe('ResultView', () => {
     );
     expect(preflight).toContain('Not ready yet');
     expect(preflight).toContain('>Not ready</span>');
-    expect(preflight).toContain('The approval is still pending.');
+    expect(preflight).toContain('Not ready yet: Authorize is pending');
     expect(preflight).toContain('Work has not started yet');
     expect(preflight).not.toContain('Work started ');
     expect(preflight).not.toContain('Not compliant');

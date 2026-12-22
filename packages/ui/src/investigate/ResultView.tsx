@@ -3,6 +3,7 @@
 
 import { router } from '@forge/bridge';
 import type { EvidenceRef } from '@proofline/engine';
+import { preflightText } from '@proofline/engine/verdict';
 import {
   VERDICT_LABELS,
   actorText,
@@ -69,7 +70,11 @@ function EvaluationCard({
         </span>{' '}
         {evaluation.policy?.ruleDisplay ?? evaluation.ruleId}
       </p>
-      <p>{evaluation.reasonText}</p>
+      <p>
+        {preflight && evaluation.preflight
+          ? preflightText(evaluation.reason, evaluation.preflight, formatTime)
+          : evaluation.reasonText}
+      </p>
       <p className="pl-muted">
         {preflight
           ? 'Work has not started yet: this is what the policy says if it starts now.'
