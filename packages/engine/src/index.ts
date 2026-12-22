@@ -13,6 +13,7 @@ export { classifyApproval, type ApprovalTiming } from './classify.js';
 export { lookupAnchor, type AnchorLookup } from './anchor.js';
 export { evaluateRule, type RuleContext, type RuleOutcome } from './rule.js';
 export { evaluateIssue, rollUp } from './issue.js';
+export { preflight } from './preflight.js';
 export type * from './events.js';
 export type * from './approvals.js';
 export type * from './retrieval.js';

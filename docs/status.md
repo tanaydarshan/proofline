@@ -8,3 +8,4 @@ One line per finished task: time (IST), owner, task, and where it lives.
 - 22 Dec 01:15, Bharath: engine timeline, `time.ts` and `normalise.ts` with the initial-gate tests, in `packages/engine/src`.
 - 22 Dec 01:23, Bharath: engine version selection and scope, `select.ts` and `scope.ts`, in `packages/engine/src`.
 - 22 Dec 01:36, Bharath: engine approval rules and roll-up, `classify.ts`, `anchor.ts`, `rule.ts` and `issue.ts`; boundary rows and worked examples 1 to 8 pass.
+- 22 Dec 11:40, Bharath: engine pre-flight (U2): `preflight(input, gateStatusId, nowMs)` returns a `PREFLIGHT` result, never stored and never NON_COMPLIANT, plus `preflightText` for the plan wording, in `packages/engine/src`.
