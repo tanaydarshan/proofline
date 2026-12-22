@@ -11,8 +11,9 @@ Owner: Tanay. Fill in every id as you create it. The engine tests, the video and
 | Provisioned on | 22 Dec 2026 |
 | Expires on (90 days) | about 22 Mar 2027 |
 | App id | 7c04b575-8d80-452a-b6bd-e5afdaac5c90 |
-| Development environment id | 355ed2f0-cba7-4a74-b3ba-8bab2efe2eaa |
-| ProofLine page (development) | https://one-atlas-t6a6m.atlassian.net/jira/apps/7c04b575-8d80-452a-b6bd-e5afdaac5c90/355ed2f0-cba7-4a74-b3ba-8bab2efe2eaa |
+| Development environment id | 355ed2f0-cba7-4a74-b3ba-8bab2efe2eaa (no longer installed on this site since 22 Dec 12:30; swapped for staging) |
+| Staging environment id | 1dd5a376-ba48-4a37-a833-5e8ed1f0005d (installed on this site, 22 Dec) |
+| ProofLine page (staging) | https://one-atlas-t6a6m.atlassian.net/jira/apps/7c04b575-8d80-452a-b6bd-e5afdaac5c90/1dd5a376-ba48-4a37-a833-5e8ed1f0005d |
 | Site admins | Tanay, Bharath, Hari, Laiba |
 
 ## Users
