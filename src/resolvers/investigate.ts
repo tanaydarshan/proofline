@@ -4,7 +4,7 @@
 import { reasonText, type InvestigationResult, type ReasonCode } from '@proofline/engine';
 import { DENY_MESSAGES, ISSUE_KEY, accountTypeOf, probeVisibility, type ProbeCalls } from '../auth/authorize';
 
-/** Hari's investigateOnDemand, once it lands. Runs only after access is granted. */
+/** investigateOnDemand (src/pipeline). Runs only after access is granted. */
 export interface InvestigatePipeline {
   /** True if any policy rule in scope for this request needs JSM approvals (plan U3). */
   needsApprovals(issueKey: string): Promise<boolean>;
@@ -30,7 +30,7 @@ export type InvestigateAnswer =
   | { kind: 'RESULT'; result: InvestigationView };
 
 export const NOT_READY_MESSAGE =
-  'You can see this request, but ProofLine cannot judge it yet: the investigation pipeline is not connected in this build.';
+  'You can see this request, but ProofLine could not read it from Jira just now. Try again in a minute.';
 
 function withText<T extends { reason: ReasonCode }>(item: T): T & { reasonText: string } {
   return { ...item, reasonText: reasonText(item.reason) };

@@ -42,7 +42,7 @@ ProofLine is honest by design. It never guesses: missing evidence gives INCONCLU
 ProofLine is one Forge app with no outside servers.
 - **Forge modules:** `jira:globalPage` and `jira:issueContext` (Custom UI, React), resolvers, `rovo:agent` with the actions `check-change-compliance` and `find-change-exceptions`, and Forge storage.
 - **Scopes:** `read:jira-work`, `read:servicedesk-request` and `storage:app` only. ProofLine never writes to Jira.
-- **Engine:** a pure TypeScript engine rebuilds each request's timeline from Jira's changelog, finds every moment it entered a gated status, picks the policy version in force then, and compares times with a tolerance band. 131 tests cover boundary cases such as equal timestamps, requests created directly in a gated status, and partial reads.
+- **Engine:** a pure TypeScript engine rebuilds each request's timeline from Jira's changelog, finds every moment it entered a gated status, picks the policy version in force then, and compares times with a tolerance band. 172 engine tests cover boundary cases such as equal timestamps, requests created directly in a gated status, and partial reads.
 - **Security:** before reading any evidence, ProofLine confirms, as the signed-in user, that Jira lets them see the request and its approvals. We tested this with a second user who has no access to the change project: ProofLine shows them nothing but "You can't view this request in Jira."
 
 ## How it meets the technology requirement
@@ -55,7 +55,7 @@ ProofLine is built on Forge and integrates with Jira, Jira Service Management an
 - Results stored once must never leak to someone who cannot see the request, so every list is filtered through the user's own Jira search.
 
 ## Accomplishments that we're proud of
-- An engine that never turns missing evidence into an accusation, with 28 reason codes in plain words.
+- An engine that never turns missing evidence into an accusation, with 36 reason codes in plain words.
 - The same rules answer before (pre-flight), after (proof) and across (audit).
 - Agents and automation are judged exactly like people: an automation rule that starts work before approval is caught, and shown as moved by an app.
 
@@ -79,13 +79,13 @@ ProofLine includes a Forge `rovo:agent` with two `action` modules. `check-change
 
 | Line in the description | Needs | Owner | Status this morning | If it has not shipped |
 |---|---|---|---|---|
-| "Before: pre-flight" and "Can I start CHG-5?" | U2 pre-flight | Bharath, Laiba | Not built | Delete both. In the Rovo write-up, delete "or a pre-flight answer" |
-| "Across: audit a project in one click", "(audit)" in Accomplishments | U4 audit screen | Hari | Shell only | Delete them |
+| "Before: pre-flight" and "Can I start CHG-5?" | U2 pre-flight | Bharath, Laiba | Engine `preflight` by Bharath (PR #8, merged); wired into Investigate, the panel, Audit and Rovo by Tanay (PR #9). Tested live on development | Keep if it works live on staging |
+| "Across: audit a project in one click", "(audit)" in Accomplishments | U4 audit screen | Hari | Built 22 Dec by Tanay (PR #9): audit screen, summary and Markdown or CSV audit pack | Keep if it works live on staging |
 | "Context around each exception": who moved it | U5 actor | Hari, Laiba | Engine and result view have it (PR #4) | Keep if the result view ships |
-| "Context around each exception": linked incidents | U5 incidents | Hari, Laiba | Not built | Delete "and incidents linked to it afterwards" |
-| "required steps in any Jira project" | U3 engine judging | Bharath | **Not built**: always INCONCLUSIVE today | Delete the "Any gated workflow" line, or move it to "What's next" |
+| "Context around each exception": linked incidents | U5 incidents | Hari, Laiba | Not built, and not planned today | Delete "and incidents linked to it afterwards" |
+| "required steps in any Jira project" | U3 engine judging | Bharath | Merged 22 Dec (PR #10, Bharath): step before the gate is COMPLIANT, a skipped step is NON_COMPLIANT only from a complete, stable read. DEV-2 tested live | Keep if DEV-2 shows NON_COMPLIANT live |
 | `jira:issueContext`, "a panel on each work item" | Issue panel | Laiba | In PR #4 (draft) | Delete them |
-| "Which changes went live before approval this week?", `find-change-exceptions` | Rovo action | Tanay | Merged. D1 and D2 passed on 22 Dec. Verdict answers need the investigate pipeline; exceptions answers need stored results | Keep; while link-only, it answers with a link |
-| "every list is filtered through the user's own Jira search" | `listChangeKeys` with `asUser()` JQL | Hari | Not built | Delete that challenge line |
-| "131 tests", "28 reason codes" | Engine on the tagged build | Bharath | Counted this morning | Recount on the tagged build |
+| "Which changes went live before approval this week?", `find-change-exceptions` | Rovo action | Tanay | Merged. D1 and D2 passed on 22 Dec. Built 22 Dec by Tanay (PR #9): verdict answers use the pipeline; exceptions answers read stored results and check up to 5 live | Keep |
+| "every list is filtered through the user's own Jira search" | `listChangeKeys` with `asUser()` JQL | Hari | Built 22 Dec by Tanay (PR #9) | Keep |
+| "172 engine tests", "36 reason codes" | Engine on the tagged build | Bharath | Counted at 13:05 on 22 Dec after PR #10 (28 codes, 8 pre-flight codes) | Recount on the tagged build |
 | "What we learned" | Team | All | Drafted from what the demo site taught us | Rewrite in your own words if you like |

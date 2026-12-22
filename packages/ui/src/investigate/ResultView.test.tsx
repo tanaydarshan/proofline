@@ -36,6 +36,27 @@ describe('ResultView', () => {
     expect(compact).not.toContain('Not judged');
   });
 
+  it('shows pre-flight as "not started", never as a time the work started', () => {
+    const pending = {
+      ...SAMPLE_RESULT.evaluations[0]!,
+      verdict: 'INCONCLUSIVE' as const,
+      reason: 'PREFLIGHT_APPROVAL_PENDING' as const,
+      reasonText: 'The required approval is still pending.',
+      preflight: { approvalName: 'Authorize', approvalCompletedAtMs: null },
+      gateAtMs: null,
+      evidence: []
+    };
+    const preflight = renderToStaticMarkup(
+      <ResultView result={{ ...SAMPLE_RESULT, mode: 'PREFLIGHT', headline: 'INCONCLUSIVE', evaluations: [pending] }} />
+    );
+    expect(preflight).toContain('Not ready yet');
+    expect(preflight).toContain('>Not ready</span>');
+    expect(preflight).toContain('Not ready yet: Authorize is pending');
+    expect(preflight).toContain('Work has not started yet');
+    expect(preflight).not.toContain('Work started ');
+    expect(preflight).not.toContain('Not compliant');
+  });
+
   it('never links sample evidence to this site, but still lists it', () => {
     const sample = renderToStaticMarkup(<ResultView result={SAMPLE_RESULT} sample />);
     expect(sample).not.toContain('href=');

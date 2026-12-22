@@ -5,7 +5,7 @@ import type { ApprovalCycle, Decision } from './approvals.js';
 import type { EvaluationInput } from './evaluation.js';
 import type { RawChangelogItem } from './events.js';
 import type { ApprovalRule, PolicyRule, PolicyVersion } from './policy.js';
-import { preflight } from './preflight.js';
+import { preflight, preflightAll } from './preflight.js';
 import type { Completeness, SourceName, SourceRetrieval } from './retrieval.js';
 import { preflightText, Reason } from './verdict.js';
 
@@ -279,5 +279,48 @@ describe('result', () => {
     const first = preflight(given, IMPLEMENTING, NOW);
     expect(JSON.stringify(given)).toBe(before);
     expect(preflight(given, IMPLEMENTING, NOW)).toEqual(first);
+  });
+});
+
+describe('every guarded status at once', () => {
+  const IN_REVIEW = '4';
+  const DONE = '6';
+  const reviewRule: PolicyRule = {
+    ruleId: 'review-before-done',
+    display: 'In Review before Done',
+    gateStatusIds: [DONE],
+    includeInitialStatus: true,
+    requiredPriorStatusIds: [IN_REVIEW],
+  };
+
+  it('asks about each status a policy guards, except the one the request is in now', () => {
+    const awaitingRule: ApprovalRule = { ...rule, ruleId: 'cab-before-awaiting', gateStatusIds: [AWAITING] };
+    const result = preflightAll(
+      input({ approvals: [cycle('PENDING', null)], policies: [policy([rule, awaitingRule, reviewRule])] }),
+      NOW,
+    );
+    expect(result.mode).toBe('PREFLIGHT');
+    expect(result.evaluations.map((evaluation) => [evaluation.ruleId, evaluation.reason])).toEqual([
+      ['cab-before-implement', Reason.PREFLIGHT_APPROVAL_PENDING],
+      ['review-before-done', Reason.PREFLIGHT_STEP_MISSING],
+    ]);
+    expect(result.headline).toBe('INCONCLUSIVE');
+  });
+
+  it('leaves out policies that do not cover the request', () => {
+    const elsewhere = policy([reviewRule], {
+      policyId: 'dev-review',
+      scope: { projectIds: ['10202'], issueTypeIds: ['10041'] },
+    });
+    const result = preflightAll(input({ approvals: [cycle('PENDING', null)], policies: [policy(), elsewhere] }), NOW);
+    expect(result.evaluations.map((evaluation) => evaluation.policyId)).toEqual(['standard-change']);
+    expect(result.notApplicable).toEqual([]);
+  });
+
+  it('says nothing is guarded when there is no policy', () => {
+    const result = preflightAll(input({ policies: [] }), NOW);
+    expect(result.evaluations).toEqual([]);
+    expect(result.headline).toBe('NOT_APPLICABLE');
+    expect(result.notApplicable).toMatchObject([{ reason: Reason.NO_POLICY_VERSION_AT_GATE_TIME }]);
   });
 });

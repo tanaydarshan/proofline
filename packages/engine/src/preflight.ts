@@ -191,3 +191,55 @@ export function preflight(input: EvaluationInput, gateStatusId: string, nowMs: E
     headline: rollUp(evaluations.map((evaluation) => evaluation.verdict)),
   };
 }
+
+/**
+ * Pre-flight for every status a policy guards, except the one the work item is in now. This is what the
+ * screens and Rovo ask: "can this start?", without the caller having to know which statuses are gated.
+ */
+export function preflightAll(input: EvaluationInput, nowMs: EpochMs): InvestigationResult {
+  const gateStatusIds = [
+    ...new Set(input.policyVersions.flatMap((version) => version.rules.flatMap((rule) => rule.gateStatusIds))),
+  ]
+    .filter((statusId) => statusId !== input.issue.statusId)
+    .sort();
+  if (gateStatusIds.length === 0) {
+    return {
+      mode: 'PREFLIGHT',
+      issueId: input.issue.issueId,
+      issueKey: input.issue.issueKey,
+      generatedAtMs: nowMs,
+      retrieval: input.retrieval,
+      evaluations: [],
+      notApplicable: [
+        {
+          policyId: null,
+          ruleId: null,
+          gateEventId: `${input.issue.issueId}:preflight`,
+          gateAtMs: nowMs,
+          reason: input.policyVersions.length === 0 ? Reason.NO_POLICY_VERSION_AT_GATE_TIME : Reason.NO_GATE_EVENT,
+        },
+      ],
+      headline: 'NOT_APPLICABLE',
+    };
+  }
+
+  const results = gateStatusIds.map((statusId) => preflight(input, statusId, nowMs));
+  const evaluations = results.flatMap((result) => result.evaluations);
+  const seen = new Set<string>();
+  const notApplicable = results
+    .flatMap((result) => result.notApplicable)
+    // A policy that does not cover this work item says nothing about whether it can start.
+    .filter((record) => record.reason !== Reason.OUT_OF_SCOPE)
+    .filter((record) => {
+      const key = `${record.policyId ?? ''}|${record.reason}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  return {
+    ...results[0]!,
+    evaluations,
+    notApplicable,
+    headline: rollUp(evaluations.map((evaluation) => evaluation.verdict)),
+  };
+}

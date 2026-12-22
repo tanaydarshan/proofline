@@ -42,6 +42,8 @@ export interface ProbeRecord {
   access?: string;
   /** Which tier answered: LINK_ONLY, VERDICT or PREFLIGHT. */
   tier?: string;
+  /** find-change-exceptions: how many work items were checked live. */
+  liveChecks?: number;
 }
 
 export function probeRecord(action: string, payload: unknown, context: unknown): ProbeRecord {
