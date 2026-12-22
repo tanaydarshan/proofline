@@ -214,11 +214,34 @@ describe('result', () => {
     }
   });
 
-  it('does not judge a required-step rule yet', () => {
+  describe('required-step rules (plan U3)', () => {
+    const REVIEW = '2';
     const { ruleId, display, gateStatusIds, includeInitialStatus } = rule;
-    const stepRule = { ruleId, display, gateStatusIds, includeInitialStatus, requiredPriorStatusIds: ['2'] };
-    const result = run({ policies: [policy({ rules: [stepRule] })] });
-    expect(result.headline).toBe('INCONCLUSIVE');
+    const stepRule = { ruleId, display, gateStatusIds, includeInitialStatus, requiredPriorStatusIds: [REVIEW] };
+    const policies = [policy({ rules: [stepRule] })];
+    const viaReview = [moved('400', OPEN, REVIEW, at(10)), moved('500', REVIEW, IMPLEMENTING, at(11))];
+
+    it('is COMPLIANT when the step came before the gate, with both records as evidence', () => {
+      const result = run({ policies, changelog: viaReview });
+      expect(result.headline).toBe('COMPLIANT');
+      expect(result.evaluations[0]?.reason).toBe(Reason.REQUIRED_STEP_BEFORE_GATE);
+      expect(result.evaluations[0]?.evidence.map((item) => item.id)).toEqual(['10001:cl:500:0', '10001:cl:400:0']);
+    });
+
+    it('is NON_COMPLIANT when a complete, stable history shows the step was skipped', () => {
+      expect(reasons({ policies })).toEqual([Reason.REQUIRED_STEP_SKIPPED]);
+    });
+
+    it('does not count a step taken only after the gate', () => {
+      const late = [moved('500', OPEN, IMPLEMENTING, at(11)), moved('600', IMPLEMENTING, REVIEW, at(12))];
+      expect(reasons({ policies, changelog: late, status: REVIEW })).toEqual([Reason.REQUIRED_STEP_SKIPPED]);
+    });
+
+    it('never says NON_COMPLIANT from a partial or unstable read', () => {
+      expect(reasons({ policies, changelogRead: 'PARTIAL' })).not.toContain(Reason.REQUIRED_STEP_SKIPPED);
+      expect(reasons({ policies, stable: false })).toEqual([Reason.DATA_CHANGED_DURING_READ]);
+      expect(run({ policies, changelogRead: 'PARTIAL' }).headline).toBe('INCONCLUSIVE');
+    });
   });
 });
 

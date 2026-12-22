@@ -50,16 +50,30 @@ function EvidenceItem({ issueKey, evidence, sample }: { issueKey: string; eviden
   );
 }
 
-function EvaluationCard({ evaluation, compact, sample }: { evaluation: EvaluationView; compact: boolean; sample: boolean }) {
+function EvaluationCard({
+  evaluation,
+  compact,
+  sample,
+  preflight
+}: {
+  evaluation: EvaluationView;
+  compact: boolean;
+  sample: boolean;
+  preflight: boolean;
+}) {
   return (
     <li className={`pl-eval pl-eval--${evaluation.verdict.toLowerCase()}`}>
       <p className="pl-eval-title">
-        <span className="pl-verdict">{VERDICT_LABELS[evaluation.verdict]}</span>{' '}
+        <span className="pl-verdict">
+          {preflight ? (evaluation.verdict === 'COMPLIANT' ? 'Ready' : 'Not ready') : VERDICT_LABELS[evaluation.verdict]}
+        </span>{' '}
         {evaluation.policy?.ruleDisplay ?? evaluation.ruleId}
       </p>
       <p>{evaluation.reasonText}</p>
       <p className="pl-muted">
-        Work started {formatTime(evaluation.gateAtMs)}. {actorText(evaluation.gateActorType)}.
+        {preflight
+          ? 'Work has not started yet: this is what the policy says if it starts now.'
+          : `Work started ${formatTime(evaluation.gateAtMs)}. ${actorText(evaluation.gateActorType)}.`}
       </p>
       {evaluation.reevaluateAtMs !== null && (
         <p className="pl-muted">The approval window is still open. Check again after {formatTime(evaluation.reevaluateAtMs)}.</p>
@@ -95,7 +109,13 @@ export function ResultView({ result, compact = false, sample = false }: Props) {
 
       <ul className="pl-evals">
         {result.evaluations.map((evaluation) => (
-          <EvaluationCard key={evaluation.key} evaluation={evaluation} compact={compact} sample={sample} />
+          <EvaluationCard
+            key={evaluation.key}
+            evaluation={evaluation}
+            compact={compact}
+            sample={sample}
+            preflight={result.mode === 'PREFLIGHT'}
+          />
         ))}
       </ul>
 

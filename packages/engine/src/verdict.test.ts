@@ -10,12 +10,15 @@ import {
   type Verdict,
 } from './verdict.js';
 
-// Blueprint 5.1 (25 codes) plus the three required-step codes from plan U3.
+// Blueprint 5.1 (25 codes), the three required-step codes from plan U3 and the seven pre-flight codes (U2).
 const EXPECTED: Record<Verdict, ReasonCode[]> = {
   COMPLIANT: [
     Reason.APPROVED_BEFORE_GATE,
     Reason.APPROVED_WITHIN_WINDOW,
     Reason.REQUIRED_STEP_BEFORE_GATE,
+    Reason.READY_APPROVED,
+    Reason.READY_WITHIN_WINDOW,
+    Reason.READY_STEP_DONE,
   ],
   NON_COMPLIANT: [
     Reason.GATE_BEFORE_APPROVAL,
@@ -42,6 +45,10 @@ const EXPECTED: Record<Verdict, ReasonCode[]> = {
     Reason.SCAN_PARTIAL,
     Reason.DATA_CHANGED_DURING_READ,
     Reason.REQUIRED_STEP_UNOBSERVABLE,
+    Reason.NOT_READY_PENDING,
+    Reason.NOT_READY_DECLINED,
+    Reason.NOT_READY_NO_APPROVAL,
+    Reason.NOT_READY_STEP_MISSING,
   ],
   NOT_APPLICABLE: [
     Reason.OUT_OF_SCOPE,
@@ -61,7 +68,7 @@ describe('reason code table', () => {
 
   it('is closed: exactly the expected codes, each once', () => {
     const expected = VERDICTS.flatMap((verdict) => EXPECTED[verdict]);
-    expect(expected).toHaveLength(28);
+    expect(expected).toHaveLength(35);
     expect([...REASON_CODES].sort()).toEqual([...expected].sort());
   });
 

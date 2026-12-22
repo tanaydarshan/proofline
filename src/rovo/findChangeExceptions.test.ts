@@ -100,3 +100,109 @@ describe('find-change-exceptions', () => {
     expect(result.message).toContain('Apps menu');
   });
 });
+
+describe('find-change-exceptions with results (plan U6)', () => {
+  const asking = { principal: { accountId: 'someone' } };
+  const issue = (n: number, updatedMs: number | null = 100) => ({ id: `${n}`, key: `CHG-${n}`, updatedMs });
+  const stored = (n: number, verdict: 'COMPLIANT' | 'NON_COMPLIANT' | 'INCONCLUSIVE', actor: 'PERSON' | 'APP' = 'PERSON') => ({
+    issueId: `${n}`,
+    issueKey: `CHG-${n}`,
+    headline: verdict,
+    checkedAtMs: 500,
+    rows: [
+      {
+        key: `k${n}`,
+        policyId: 'p',
+        policyVersion: 1,
+        policyName: 'Change approval',
+        policyHash: 'h',
+        ruleId: 'r',
+        ruleDisplay: 'Approval before Implementing',
+        gateEventId: `${n}:cl:1:0`,
+        gateAtMs: 50,
+        gateActorType: actor,
+        verdict,
+        reason: verdict === 'NON_COMPLIANT' ? ('GATE_BEFORE_APPROVAL' as const) : ('APPROVED_BEFORE_GATE' as const),
+        final: verdict !== 'INCONCLUSIVE',
+        retrievedAtMs: 500,
+        engineVersion: '0.1.0'
+      }
+    ]
+  });
+
+  it('lists the exceptions from stored results, with reasons and who moved them', async () => {
+    const results = new Map([
+      ['1', stored(1, 'COMPLIANT')],
+      ['2', stored(2, 'NON_COMPLIANT')],
+      ['7', stored(7, 'NON_COMPLIANT', 'APP')]
+    ]);
+    const run = vi.fn();
+    const result = await findChangeExceptions(
+      { projectKey: 'CHG' },
+      asking,
+      fakeDeps({
+        countIssuesAsUser: async () => ({ status: 200, count: 3, complete: true, issues: [issue(1), issue(2), issue(7)] }),
+        readStoredResult: async (id) => results.get(id) ?? null,
+        pipeline: { needsApprovals: async () => true, run }
+      })
+    );
+    expect(run).not.toHaveBeenCalled();
+    expect(result).toMatchObject({
+      status: 'EXCEPTIONS',
+      checked: 3,
+      counts: { nonCompliant: 2, compliant: 1, inconclusive: 0, notJudged: 0 },
+      exceptions: [
+        { issueKey: 'CHG-2', reason: 'Work started before the approval was complete.', movedByApp: false },
+        { issueKey: 'CHG-7', reason: 'Work started before the approval was complete.', movedByApp: true }
+      ]
+    });
+    expect(result.message).toContain('Not compliant: CHG-2: Work started before the approval was complete.');
+    expect(result.message).toContain('(moved by an app, automation or agent)');
+    expect(result.message).toContain(AUDIT);
+  });
+
+  it('checks at most 5 unchecked or changed work items live, after the probes, and says how many it checked', async () => {
+    const issues = Array.from({ length: 8 }, (_, index) => issue(index + 1, 900));
+    const issueStatus = vi.fn(async () => 200);
+    const run = vi.fn(async () => null);
+    const result = await findChangeExceptions(
+      { projectKey: 'CHG' },
+      asking,
+      fakeDeps({
+        countIssuesAsUser: async () => ({ status: 200, count: 8, complete: true, issues }),
+        // Stored before the work item last changed, so it does not count.
+        readStoredResult: async (id) => (id === '1' ? stored(1, 'COMPLIANT') : null),
+        probes: { issueStatus, approvalsStatus: async () => 200 },
+        pipeline: { needsApprovals: async () => true, run }
+      })
+    );
+    expect(issueStatus).toHaveBeenCalledTimes(5);
+    expect(run).toHaveBeenCalledTimes(5);
+    expect(result.checked).toBe(0);
+    expect(result.message).toContain('Checked 0 of 8. To check the rest');
+  });
+
+  it('never checks live without an asking user, and never reads evidence when the probes deny', async () => {
+    const run = vi.fn();
+    const deps = fakeDeps({
+      countIssuesAsUser: async () => ({ status: 200, count: 1, complete: true, issues: [issue(1)] }),
+      probes: { issueStatus: async () => 404, approvalsStatus: async () => 200 },
+      pipeline: { needsApprovals: async () => true, run }
+    });
+    await findChangeExceptions({ projectKey: 'CHG' }, {}, deps);
+    await findChangeExceptions({ projectKey: 'CHG' }, asking, deps);
+    expect(run).not.toHaveBeenCalled();
+  });
+
+  it('says plainly when nothing went live before approval', async () => {
+    const result = await findChangeExceptions(
+      { projectKey: 'CHG' },
+      asking,
+      fakeDeps({
+        countIssuesAsUser: async () => ({ status: 200, count: 1, complete: true, issues: [issue(1)] }),
+        readStoredResult: async () => stored(1, 'COMPLIANT')
+      })
+    );
+    expect(result.message).toContain('None of them went live before approval.');
+  });
+});

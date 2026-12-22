@@ -35,6 +35,15 @@ const TABLE = {
   DATA_CHANGED_DURING_READ: ['INCONCLUSIVE', 'The work item changed while it was being read.'],
   REQUIRED_STEP_UNOBSERVABLE: ['INCONCLUSIVE', 'It cannot be shown whether the required step happened.'],
 
+  // Pre-flight (plan U2): "ready to start?" before the work starts. Never stored, never NON_COMPLIANT.
+  READY_APPROVED: ['COMPLIANT', 'The approval is complete, so the work can start.'],
+  READY_WITHIN_WINDOW: ['COMPLIANT', 'The policy lets the work start now if the approval follows within the allowed window.'],
+  READY_STEP_DONE: ['COMPLIANT', 'The required earlier step is done, so the work can start.'],
+  NOT_READY_PENDING: ['INCONCLUSIVE', 'The approval is still pending.'],
+  NOT_READY_DECLINED: ['INCONCLUSIVE', 'The approval was declined.'],
+  NOT_READY_NO_APPROVAL: ['INCONCLUSIVE', 'No approval has been given yet.'],
+  NOT_READY_STEP_MISSING: ['INCONCLUSIVE', 'The required earlier step has not happened yet.'],
+
   OUT_OF_SCOPE: ['NOT_APPLICABLE', 'The policy did not cover this work item at that time.'],
   NO_POLICY_VERSION_AT_GATE_TIME: ['NOT_APPLICABLE', 'No policy was in force at that time.'],
   NO_GATE_EVENT: ['NOT_APPLICABLE', 'The work item never entered a status that the policy guards.'],

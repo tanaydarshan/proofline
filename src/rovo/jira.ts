@@ -3,7 +3,11 @@
 import api, { getAppContext, route } from '@forge/api';
 import type { ProbeCalls } from '../auth/authorize';
 import { userProbeCalls } from '../auth/jira';
-import { pendingPipeline, type InvestigatePipeline } from '../resolvers/investigate';
+import { forgePipeline } from '../pipeline/forge';
+import type { InvestigatePipeline } from '../resolvers/investigate';
+import { kvsResultStore } from '../storage/kvsResultStore';
+import type { StoredResult } from '../storage/results';
+import { parseJiraTimestamp } from '@proofline/engine';
 import type { AppIds } from './links';
 
 export interface IssueRead {
@@ -11,10 +15,19 @@ export interface IssueRead {
   statusName?: string;
 }
 
+export interface VisibleIssue {
+  id: string;
+  key: string;
+  /** Jira's "updated", parsed. null if missing. */
+  updatedMs: number | null;
+}
+
 export interface KeySearch {
   status: number;
   count: number;
   complete: boolean;
+  /** The work items counted, when the search returned them. */
+  issues?: VisibleIssue[];
 }
 
 export interface RovoDeps {
@@ -27,8 +40,10 @@ export interface RovoDeps {
   now(): number;
   /** Laiba's access probes, made as the asking user (src/auth/jira.ts). */
   probes: ProbeCalls;
-  /** The pipeline the Investigate screen uses. Until it can judge, answers stay link-only. */
+  /** The pipeline the Investigate screen uses (src/pipeline). */
   pipeline: InvestigatePipeline;
+  /** ProofLine's stored result for a work item, if it was checked before. */
+  readStoredResult(issueId: string): Promise<StoredResult | null>;
 }
 
 const PAGE_SIZE = 100;
@@ -43,22 +58,30 @@ async function readIssueAsUser(issueKey: string): Promise<IssueRead> {
   return { status: response.status, statusName: body.fields?.status?.name };
 }
 
+type SearchIssue = { id?: unknown; key?: unknown; fields?: { updated?: unknown } };
+
 async function countIssuesAsUser(jql: string, deadlineMs: number): Promise<KeySearch> {
-  let count = 0;
+  const issues: VisibleIssue[] = [];
   let nextPageToken: string | undefined;
   for (;;) {
     const response = await api.asUser().requestJira(route`/rest/api/3/search/jql`, {
       method: 'POST',
       headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify({ jql, fields: ['key'], maxResults: PAGE_SIZE, nextPageToken })
+      body: JSON.stringify({ jql, fields: ['key', 'updated'], maxResults: PAGE_SIZE, nextPageToken })
     });
-    if (!response.ok) return { status: response.status, count, complete: false };
-    const body = (await response.json()) as { issues?: unknown[]; nextPageToken?: string; isLast?: boolean };
-    count += body.issues?.length ?? 0;
+    if (!response.ok) return { status: response.status, count: issues.length, complete: false, issues };
+    const body = (await response.json()) as { issues?: SearchIssue[]; nextPageToken?: string; isLast?: boolean };
+    for (const issue of body.issues ?? []) {
+      if (typeof issue.id !== 'string' || typeof issue.key !== 'string') continue;
+      const updated = typeof issue.fields?.updated === 'string' ? parseJiraTimestamp(issue.fields.updated) : null;
+      issues.push({ id: issue.id, key: issue.key, updatedMs: updated });
+    }
     nextPageToken = body.nextPageToken;
     const last = body.isLast === true || !nextPageToken;
-    if (last) return { status: response.status, count, complete: true };
-    if (count >= MAX_COUNTED || Date.now() >= deadlineMs) return { status: response.status, count, complete: false };
+    if (last) return { status: response.status, count: issues.length, complete: true, issues };
+    if (issues.length >= MAX_COUNTED || Date.now() >= deadlineMs) {
+      return { status: response.status, count: issues.length, complete: false, issues };
+    }
   }
 }
 
@@ -87,7 +110,6 @@ function appIds(): AppIds | null {
 }
 
 export function forgeDeps(): RovoDeps {
-  // Swap pendingPipeline for Hari's investigateOnDemand here and in src/resolvers/index.ts together.
   return {
     readIssueAsUser,
     countIssuesAsUser,
@@ -95,6 +117,7 @@ export function forgeDeps(): RovoDeps {
     appIds,
     now: () => Date.now(),
     probes: userProbeCalls,
-    pipeline: pendingPipeline
+    pipeline: forgePipeline,
+    readStoredResult: (issueId) => kvsResultStore.get(issueId)
   };
 }
