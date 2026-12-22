@@ -18,7 +18,7 @@ ProofLine only reads. It never changes your Jira data. Every check runs with you
 
 ### Step 1. Install (1 minute)
 
-1. Open the installation link: `<INSTALLATION LINK>`
+1. Open the installation link: https://developer.atlassian.com/console/install/7c04b575-8d80-452a-b6bd-e5afdaac5c90?signature=AYABeIt06Z5S%2FpLcLMD%2FeJRoP1AAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBLGVfiKe%2BFPl5pYgD2An%2BnQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDAdp%2BNc0tlDPRHKV3QIBEIA76PBCNdaUFfTfahwcaifK4%2BY7ZtNBcjQvYxZfKvPHvRZuH%2FW799mv6lH5exzrjER37yDuOnZIa6adPHoAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgHTLf5IPpngHz64%2BCDsVVBiAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMe%2BArTHs4nXp7pW4AAgEQgDu94RUbD9MD%2FWm3rht%2Fq969eDa24rhp2MsatQ7%2F5Bh5zZ44pSWE%2F7JxmbTVaCfjcys4K1%2Fo3%2BZlIZWySgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAfxySNZQB7e0ouTspIQWZJ8AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAy%2FaesQO6qAMyMx39ACARCAOyTRKCKJ5g858NwSd%2BuK60rxcYq0u%2BdQwqAfiXgDGe4FT8foFZkYhq3tyWFplEYULsrosc7yiieVG2XjAgAAAAAMAAAQAAAAAAAAAAAAAAAAAIYmj7wvV%2BZ%2F8jJG0Uji%2Bkn%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADL6ZzLASX9b0JT%2FG5QwebCUQJ%2FhI54UcgNKr2wpuu7%2B9rpfvTEZVu2h7%2B5hvnJK0gD6lCKMxDxPubUePI7AdPi7bPA%3D&product=jira
 2. Choose your site and install. ProofLine asks for three permissions: read Jira work, read service requests, and store its own data. None of them can change anything in Jira.
 3. In Jira, open **Apps** and choose **ProofLine**. You see three tabs: **Investigate**, **Audit** and **Policies**.
 
@@ -86,22 +86,22 @@ Jira's standard change workflow has no way to approve a change after work has st
 
 ## Part 2: Team notes (delete before pasting)
 
-Status as of the morning of 22 Dec. Recheck every row after the 19:00 code freeze, on a fresh site, following only Part 1.
+Status at 13:40 on 22 Dec, after the production release (v1.0.0). The fresh-site run of Part 1 is still to do.
 
 | Part 1 step | Needs | Owner | Status this morning | If it has not shipped by 19:00 |
 |---|---|---|---|---|
-| Step 1, install | Production deploy, installation link, App ID | Tanay | Not done | Nothing to cut: P0 |
-| Step 1, three tabs | Global page with Investigate, Audit, Policies | Laiba | In PR #4 (draft) | Change the tab list to what exists |
-| Step 2 | Policies screen and recommended policies | Tanay | In PR #3, not merged | P0: must ship |
+| Step 1, install | Production deploy, installation link, App ID | Tanay | v1.0.0 deployed to production 13:15; installation link made 13:30; installed from the link on the demo site 13:50 and checked | Still to do: Part 1 from start to end on a site with no data |
+| Step 1, three tabs | Global page with Investigate, Audit, Policies | Laiba | Merged (PR #4); all three tabs live on staging | Nothing to cut |
+| Step 2 | Policies screen and recommended policies | Tanay | Merged (PR #3); both recommendations published on staging from an empty install, 12:40 | Nothing to cut |
 | 1a steps 3 and 4 (Not ready yet, Ready to start) | U2 pre-flight: engine `preflight` and the panel | Bharath, Laiba | Engine by Bharath (PR #8, merged), wired in by Tanay (PR #9); tested live on development | Passed on staging, 22 Dec 12:40 (CHG-5, CHG-14) |
 | 1a step 6, 1b, 1c (verdicts) | `investigate` pipeline: retrieval, storage, resolver | Hari, Laiba | Built 22 Dec by Tanay (PR #9): retrieval, storage and the pipeline behind the resolver | Passed on staging, 22 Dec 12:40 (CHG-1 to 3) |
-| "The ProofLine panel" | Issue panel | Laiba | In PR #4 (draft) | Say "open Investigate and enter the key" instead |
+| "The ProofLine panel" | Issue panel | Laiba | Merged (PR #4); CHG-5's panel shows "Not ready yet" on staging, 13:35 | Nothing to cut |
 | 1c | Nothing new in ProofLine | Tanay | Workflow steps not yet tried on a fresh site | Time it on the fresh site; keep it optional |
-| Path 2 | U3 required-step judging in the engine | Bharath | Merged (PR #10); DEV-1 and DEV-2 right live on development | Check DEV-2 live. If it fails, delete Path 2, call path 1 "the test", and remove "Code review before Done" from step 2 |
+| Path 2 | U3 required-step judging in the engine | Bharath | Merged (PR #10); DEV-2 NON_COMPLIANT on staging, 12:40 | Nothing to cut |
 | Step 3 | U4 audit screen and audit pack | Hari | Built 22 Dec by Tanay (PR #9) | Passed on staging, 22 Dec 12:40 (14 checked, 44%) |
 | Step 3, "moved by", incidents | U5 | Hari, Laiba | Engine has `gateActorType`, and the Investigate result view already says who moved it (PR #4). The audit has a "Moved by" column. Linked incidents are not built, and step 3 no longer mentions them | Nothing more |
 | Step 4 | Rovo agent and actions; tests D1 and D2 | Tanay | Merged. D1 and D2 passed on 22 Dec. The summary tier (verdict and why) and the exceptions list are built on the pipeline (Built 22 Dec by Tanay (PR #9)) | Exceptions starter passed on staging, 22 Dec 12:40; the other two passed on development |
-| Optional, sample data | "Try with sample data": the real engine on five bundled demo requests (`src/sample/`) | Laiba | In PR #4, built and tested | Delete the line |
+| Optional, sample data | "Try with sample data": the real engine on five bundled demo requests (`src/sample/`) | Laiba | Merged (PR #4); CHG-7 sample judged on staging, 13:35 | Nothing to cut |
 
 Also check on the fresh site:
 

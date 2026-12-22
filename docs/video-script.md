@@ -10,7 +10,7 @@ This is the script from the 24-hour plan, corrected to match the real demo data 
 
 ## Before recording
 
-- Record on the demo site, signed in as Tanay. Tanay is the only member of the change-advisory-board group, so only he can approve.
+- Record on the demo site, signed in as Tanay, on the production install (no environment badge next to "ProofLine"): https://one-atlas-t6a6m.atlassian.net/jira/apps/7c04b575-8d80-452a-b6bd-e5afdaac5c90/b4657dc4-444a-4f27-92cd-89f9b432f7ba Tanay is the only member of the change-advisory-board group, so only he can approve.
 - Do not change CHG-1 to CHG-14, DEV-1 or DEV-2 before recording. The one exception is approving CHG-5 on camera (scene 7).
 - Approving CHG-5 cannot be undone. Rehearse scene 7 on a new change first: create it with "Request a change" on behalf of a sample user, set Approver groups to change-advisory-board, then choose Normal change and Ready for approval. Approve CHG-5 itself only in the final take.
 - The requests show the names of the site's built-in sample users (fictional demo personas). The approver shown is Tanay.

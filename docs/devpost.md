@@ -2,7 +2,7 @@
 
 Owner: Tanay. **Submit by 23:00 IST on 22 Dec**; Devpost locks at 01:30 IST on 23 Dec, and you can keep editing until then.
 
-This is the Devpost part of the 24-hour plan, kept in its own file because PR #1 removed `docs/plan-24h.md` from `main`. The numbers are filled in from this morning's build. Recheck them on the tagged build.
+This is the Devpost part of the 24-hour plan, kept in its own file because PR #1 removed `docs/plan-24h.md` from `main`. The numbers were rechecked on the tagged build, v1.0.0 (main 629ce41), at 13:40 on 22 Dec.
 
 ## Fields
 
@@ -10,7 +10,9 @@ This is the Devpost part of the 24-hour plan, kept in its own file because PR #1
 - [ ] Tagline: **Proves every Jira change followed its approval policy: before work starts, after it ships, and across a quarter. For people and AI agents.**
 - [ ] Category: **Apps for Software Teams**.
 - [ ] Bonus: **Best Agents (Rovo)**. Paste the bonus write-up below.
-- [ ] Installation link and App ID from the Developer Console (after the production deploy). App ID: `7c04b575-8d80-452a-b6bd-e5afdaac5c90`.
+- [ ] Installation link: https://developer.atlassian.com/console/install/7c04b575-8d80-452a-b6bd-e5afdaac5c90?signature=AYABeIt06Z5S%2FpLcLMD%2FeJRoP1AAAAADAAdhd3Mta21zAEthcm46YXdzOmttczp1cy13ZXN0LTI6NzA5NTg3ODM1MjQzOmtleS83MDVlZDY3MC1mNTdjLTQxYjUtOWY5Yi1lM2YyZGNjMTQ2ZTcAuAECAQB4CxqLTo9l4lqXuFjNim1xJM%2Bp%2F3TVP9xHS2BrU5DRRucBLGVfiKe%2BFPl5pYgD2An%2BnQAAAH4wfAYJKoZIhvcNAQcGoG8wbQIBADBoBgkqhkiG9w0BBwEwHgYJYIZIAWUDBAEuMBEEDAdp%2BNc0tlDPRHKV3QIBEIA76PBCNdaUFfTfahwcaifK4%2BY7ZtNBcjQvYxZfKvPHvRZuH%2FW799mv6lH5exzrjER37yDuOnZIa6adPHoAB2F3cy1rbXMAS2Fybjphd3M6a21zOmV1LXdlc3QtMTo3MDk1ODc4MzUyNDM6a2V5LzQ2MzBjZTZiLTAwYzMtNGRlMi04NzdiLTYyN2UyMDYwZTVjYwC4AQICAHi9bVMAkme4qVQX1fQHo6ePw3H40A7cGfz7yrmSfBWMXgHTLf5IPpngHz64%2BCDsVVBiAAAAfjB8BgkqhkiG9w0BBwagbzBtAgEAMGgGCSqGSIb3DQEHATAeBglghkgBZQMEAS4wEQQMe%2BArTHs4nXp7pW4AAgEQgDu94RUbD9MD%2FWm3rht%2Fq969eDa24rhp2MsatQ7%2F5Bh5zZ44pSWE%2F7JxmbTVaCfjcys4K1%2Fo3%2BZlIZWySgAHYXdzLWttcwBLYXJuOmF3czprbXM6dXMtZWFzdC0xOjcwOTU4NzgzNTI0MzprZXkvNmMxMjBiYTAtNGNkNS00OTg1LWI4MmUtNDBhMDQ5NTJjYzU3ALgBAgIAeDYASx0XCjkny4iLV6vz%2BKtEGSGT6kdt0QRpkn6D%2FlVEAfxySNZQB7e0ouTspIQWZJ8AAAB%2BMHwGCSqGSIb3DQEHBqBvMG0CAQAwaAYJKoZIhvcNAQcBMB4GCWCGSAFlAwQBLjARBAy%2FaesQO6qAMyMx39ACARCAOyTRKCKJ5g858NwSd%2BuK60rxcYq0u%2BdQwqAfiXgDGe4FT8foFZkYhq3tyWFplEYULsrosc7yiieVG2XjAgAAAAAMAAAQAAAAAAAAAAAAAAAAAIYmj7wvV%2BZ%2F8jJG0Uji%2Bkn%2F%2F%2F%2F%2FAAAAAQAAAAAAAAAAAAAAAQAAADL6ZzLASX9b0JT%2FG5QwebCUQJ%2FhI54UcgNKr2wpuu7%2B9rpfvTEZVu2h7%2B5hvnJK0gD6lCKMxDxPubUePI7AdPi7bPA%3D&product=jira
+- [ ] App ID: `7c04b575-8d80-452a-b6bd-e5afdaac5c90`.
+- [ ] Privacy policy and support, if Devpost asks: https://gist.github.com/tanaydarshan/ade4a4cc293f6dbd22f3abd4611b107f
 - [ ] Testing instructions: paste Part 1 of `docs/judge-guide.md` in full, not a link.
 - [ ] YouTube link (see `docs/video-script.md`).
 - [ ] Built with: forge, jira, jira-service-management, rovo, react, typescript, vite, vitest.
@@ -39,7 +41,7 @@ ProofLine proves every change followed its approval policy, before, after and ac
 ProofLine is honest by design. It never guesses: missing evidence gives INCONCLUSIVE with the reason. Each change is judged by the policy version in force at that moment. Every check runs with the signed-in user's own Jira permissions, so nobody sees a result for a request Jira hides from them.
 
 ## How we built it
-ProofLine is one Forge app with no outside servers.
+ProofLine is one Forge app with no outside servers. Forge reports the production build as eligible for Atlassian's Runs on Atlassian program, because it makes no calls outside Atlassian.
 - **Forge modules:** `jira:globalPage` and `jira:issueContext` (Custom UI, React), resolvers, `rovo:agent` with the actions `check-change-compliance` and `find-change-exceptions`, and Forge storage.
 - **Scopes:** `read:jira-work`, `read:servicedesk-request` and `storage:app` only. ProofLine never writes to Jira.
 - **Engine:** a pure TypeScript engine rebuilds each request's timeline from Jira's changelog, finds every moment it entered a gated status, picks the policy version in force then, and compares times with a tolerance band. 172 engine tests cover boundary cases such as equal timestamps, requests created directly in a gated status, and partial reads.
@@ -81,11 +83,11 @@ ProofLine includes a Forge `rovo:agent` with two `action` modules. `check-change
 |---|---|---|---|---|
 | "Before: pre-flight" and "Can I start CHG-5?" | U2 pre-flight | Bharath, Laiba | Engine `preflight` by Bharath (PR #8, merged); wired into Investigate, the panel, Audit and Rovo by Tanay (PR #9). Tested live on development and staging | Works on staging (22 Dec 12:40): keep |
 | "Across: audit a project in one click", "(audit)" in Accomplishments | U4 audit screen | Hari | Built 22 Dec by Tanay (PR #9): audit screen, summary and Markdown or CSV audit pack | Works on staging (22 Dec 12:40): keep |
-| "Context around each exception": who moved it | U5 actor | Hari, Laiba | Engine and result view have it (PR #4) | Keep if the result view ships |
+| "Context around each exception": who moved it | U5 actor | Hari, Laiba | Engine and result view have it (PR #4, merged). CHG-7 shows "Moved by an app, automation or agent" on staging | Keep |
 | "Context around each exception": linked incidents | U5 incidents | Hari, Laiba | Not built, and not planned today | Done 22 Dec: the text no longer mentions incidents |
-| "required steps in any Jira project" | U3 engine judging | Bharath | Merged 22 Dec (PR #10, Bharath): step before the gate is COMPLIANT, a skipped step is NON_COMPLIANT only from a complete, stable read. DEV-2 tested live | Keep if DEV-2 shows NON_COMPLIANT live |
-| `jira:issueContext`, "a panel on each work item" | Issue panel | Laiba | In PR #4 (draft) | Delete them |
+| "required steps in any Jira project" | U3 engine judging | Bharath | Merged 22 Dec (PR #10, Bharath): step before the gate is COMPLIANT, a skipped step is NON_COMPLIANT only from a complete, stable read. DEV-2 tested live | DEV-2 NON_COMPLIANT on staging: keep |
+| `jira:issueContext`, "a panel on each work item" | Issue panel | Laiba | Merged (PR #4); works on staging | Keep |
 | "Which changes went live before approval this week?", `find-change-exceptions` | Rovo action | Tanay | Merged. D1 and D2 passed on 22 Dec. Built 22 Dec by Tanay (PR #9): verdict answers use the pipeline; exceptions answers read stored results and check up to 5 live | Keep |
 | "every list is filtered through the user's own Jira search" | `listChangeKeys` with `asUser()` JQL | Hari | Built 22 Dec by Tanay (PR #9) | Keep |
-| "172 engine tests", "36 reason codes" | Engine on the tagged build | Bharath | Counted at 12:15 on 22 Dec after PR #10 (28 codes, 8 pre-flight codes) | Recount on the tagged build |
+| "172 engine tests", "36 reason codes" | Engine on the tagged build | Bharath | Counted at 12:15 on 22 Dec after PR #10 (28 codes, 8 pre-flight codes) | Rechecked on v1.0.0: 172 tests, 36 codes. Keep |
 | "What we learned" | Team | All | Drafted from what the demo site taught us | Rewrite in your own words if you like |
