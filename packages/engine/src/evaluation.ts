@@ -4,7 +4,7 @@ import type { ApprovalCycle } from './approvals.js';
 import type { ActorType, EpochMs, IssueFields, RawChangelogItem } from './events.js';
 import type { PolicyVersion } from './policy.js';
 import type { Completeness, RetrievalReport } from './retrieval.js';
-import type { NotApplicableReason, PersistedVerdict, ReasonCode, Verdict } from './verdict.js';
+import type { NotApplicableReason, PersistedVerdict, PreflightFacts, ReasonCode, Verdict } from './verdict.js';
 
 /** RECORD judges the past. PREFLIGHT answers "ready to start?" and is never stored. */
 export type ResultMode = 'RECORD' | 'PREFLIGHT';
@@ -51,6 +51,8 @@ export interface Evaluation extends EvaluationKeyParts {
   retrievedAtMs: EpochMs;
   engineVersion: string;
   retrieval: { stable: boolean; issue: Completeness; approvals: Completeness; changelog: Completeness };
+  /** Set only on a PREFLIGHT result, which is never stored. */
+  preflight?: PreflightFacts;
 }
 
 export interface NotApplicableRecord {

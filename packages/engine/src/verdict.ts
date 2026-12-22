@@ -35,6 +35,14 @@ const TABLE = {
   DATA_CHANGED_DURING_READ: ['INCONCLUSIVE', 'The work item changed while it was being read.'],
   REQUIRED_STEP_UNOBSERVABLE: ['INCONCLUSIVE', 'It cannot be shown whether the required step happened.'],
 
+  // Pre-flight only (plan U2). Nothing has happened yet, so none of these is NON_COMPLIANT.
+  PREFLIGHT_APPROVED: ['COMPLIANT', 'The required approval is complete.'],
+  PREFLIGHT_APPROVAL_PENDING: ['INCONCLUSIVE', 'The required approval is still pending.'],
+  PREFLIGHT_APPROVAL_DECLINED: ['INCONCLUSIVE', 'The required approval was declined.'],
+  PREFLIGHT_APPROVAL_NOT_FOUND: ['INCONCLUSIVE', 'No approval was found for this request.'],
+  PREFLIGHT_STEP_NOT_TAKEN: ['INCONCLUSIVE', 'The step before the approval has not happened yet.'],
+  PREFLIGHT_APPROVED_BEFORE_STEP: ['INCONCLUSIVE', 'The approval came before an earlier step it must follow, so it would not count yet.'],
+
   OUT_OF_SCOPE: ['NOT_APPLICABLE', 'The policy did not cover this work item at that time.'],
   NO_POLICY_VERSION_AT_GATE_TIME: ['NOT_APPLICABLE', 'No policy was in force at that time.'],
   NO_GATE_EVENT: ['NOT_APPLICABLE', 'The work item never entered a status that the policy guards.'],
@@ -64,4 +72,36 @@ export function reasonText(reason: ReasonCode): string {
 /** Final results are never replaced by a later INCONCLUSIVE read (blueprint 5.3). */
 export function isFinalVerdict(verdict: Verdict): boolean {
   return verdict === 'COMPLIANT' || verdict === 'NON_COMPLIANT';
+}
+
+/** What the pre-flight sentences name. Carried on a pre-flight evaluation. */
+export interface PreflightFacts {
+  approvalName: string;
+  approvalCompletedAtMs: number | null;
+}
+
+/**
+ * The pre-flight sentence for one evaluation (plan U2). The caller formats times, because only the
+ * viewer's side knows the viewer's time zone.
+ */
+export function preflightText(reason: ReasonCode, facts: PreflightFacts, formatTime: (ms: number) => string): string {
+  const { approvalName: name, approvalCompletedAtMs: completedAtMs } = facts;
+  switch (reason) {
+    case 'PREFLIGHT_APPROVED':
+      return completedAtMs === null
+        ? `Ready to start: ${name} complete`
+        : `Ready to start: ${name} complete at ${formatTime(completedAtMs)}`;
+    case 'PREFLIGHT_APPROVAL_PENDING':
+      return `Not ready yet: ${name} is pending`;
+    case 'PREFLIGHT_APPROVAL_DECLINED':
+      return `Not ready yet: ${name} was declined`;
+    case 'PREFLIGHT_APPROVAL_NOT_FOUND':
+      return `Not ready yet: no ${name} found`;
+    case 'PREFLIGHT_STEP_NOT_TAKEN':
+      return `Not ready yet: the step before ${name} has not happened`;
+    case 'PREFLIGHT_APPROVED_BEFORE_STEP':
+      return `Not ready yet: ${name} was given before an earlier step it must follow`;
+    default:
+      return `Can't tell yet: ${reasonText(reason)}`;
+  }
 }
