@@ -12,7 +12,7 @@ ProofLine proves every Jira change followed its approval policy: before work sta
 | `src/policy`, `src/rovo` | Policy service, Rovo agent actions | Tanay |
 | `packages/ui` | Custom UI: Investigate, Audit, Policies screens and the issue panel | Laiba, Hari (audit) |
 | `manifest.yml` | Forge modules and scopes | Tanay only |
-| `docs/` | Plan, blueprint extract, demo seed, probes, status | All |
+| `docs/` | Blueprint, judge guide, demo seed, probes, status | All |
 
 ## First-time setup
 
@@ -41,6 +41,8 @@ After the first install, `forge deploy` is enough. Use `forge tunnel` for fast f
 
 See `CLAUDE.md`. The short version: the engine stays pure, missing evidence is never a violation, visibility is checked as the user before any read, scopes stay at three, and commit messages carry no attribution.
 
-## Today
+## Try it
 
-`docs/plan-24h.md` is the plan. Record finished tasks in `docs/status.md`.
+- **Watch:** the [demo video](https://youtu.be/-emep1-AvQk) (3 and a half minutes).
+- **Install and test:** Part 1 of [`docs/judge-guide.md`](docs/judge-guide.md) has the installation link and steps that take about 10 minutes.
+- **What was built and when:** [`docs/status.md`](docs/status.md).
