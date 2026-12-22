@@ -80,7 +80,7 @@ Jira's standard change workflow has no way to approve a change after work has st
 ### Optional checks
 
 - **Permissions:** someone who cannot see a request in Jira gets "You can't view this request in Jira." and no data.
-- **No site to test on?** On **Investigate**, press **Show a sample result**. It is clearly labelled as sample data.
+- **No changes to test on?** On **Investigate**, press **Try with sample data** and pick one of five change requests from our demo site. ProofLine's real engine judges them on the spot, and the page labels them as sample data. Nothing is read from your site.
 
 ---
 
@@ -101,7 +101,7 @@ Status as of the morning of 22 Dec. Recheck every row after the 19:00 code freez
 | Step 3 | U4 audit screen and audit pack | Hari | Shell only | Delete step 3. If a simple list ships instead, describe that |
 | Step 3, "moved by", incidents | U5 | Hari, Laiba | Engine has `gateActorType`, and the Investigate result view already says who moved it (PR #4). Linked incidents and the audit columns are not built | Delete the words for what is missing |
 | Step 4 | Rovo agent and actions; tests D1 and D2 | Tanay | Actions in PR #3; D1 and D2 not run | If link-only: say "it answers with a link to the result" |
-| Optional, sample result | "Show a sample result" button (hand-written sample) | Laiba | In PR #4 | Delete the line |
+| Optional, sample data | "Try with sample data": the real engine on five bundled demo requests (`src/sample/`) | Laiba | In PR #4, built and tested | Delete the line |
 
 Also check on the fresh site:
 

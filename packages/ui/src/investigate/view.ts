@@ -15,6 +15,12 @@ export type InvestigateAnswer =
   | { kind: 'NOT_READY'; issueKey: string; message: string }
   | { kind: 'RESULT'; result: InvestigationView };
 
+/** One bundled demo request that "Try with sample data" can judge (listSamples resolver). */
+export interface SampleSummary {
+  issueKey: string;
+  label: string;
+}
+
 export const VERDICT_LABELS: Record<Verdict, string> = {
   COMPLIANT: 'Compliant',
   NON_COMPLIANT: 'Not compliant',

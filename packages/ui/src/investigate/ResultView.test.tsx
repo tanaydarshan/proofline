@@ -35,6 +35,14 @@ describe('ResultView', () => {
     expect(compact).not.toContain('Open in Jira');
     expect(compact).not.toContain('Not judged');
   });
+
+  it('never links sample evidence to this site, but still lists it', () => {
+    const sample = renderToStaticMarkup(<ResultView result={SAMPLE_RESULT} sample />);
+    expect(sample).not.toContain('href=');
+    expect(sample).not.toContain('Open in Jira');
+    expect(sample).toContain('Authorize: approved');
+    expect(sample).toContain('Not compliant');
+  });
 });
 
 describe('view helpers', () => {

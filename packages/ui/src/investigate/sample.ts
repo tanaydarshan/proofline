@@ -1,5 +1,6 @@
-// A hand-written sample answer (plan: Laiba builds the screen against one). Shaped like CHG-2 on the
-// demo site: work started while the CAB approval was still pending, moved by a person.
+// A hand-written answer, used only as the result view's test fixture. Shaped like CHG-2 on the demo site:
+// work started while the CAB approval was still pending, moved by a person. The screen's "Try with sample
+// data" runs the real engine on bundled demo requests instead (src/sample).
 
 import type { InvestigationView } from './view';
 

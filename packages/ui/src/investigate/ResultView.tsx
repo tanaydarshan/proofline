@@ -19,14 +19,16 @@ interface Props {
   result: InvestigationView;
   /** The issue panel shows the headline and reasons only. */
   compact?: boolean;
+  /** Sample data is not from this site, so its evidence is never linked to this site's work items. */
+  sample?: boolean;
 }
 
 function openInJira(path: string) {
   router.open(path).catch((error: unknown) => console.error('ProofLine: could not open the Jira page', error));
 }
 
-function EvidenceItem({ issueKey, evidence }: { issueKey: string; evidence: EvidenceRef }) {
-  const path = evidencePath(issueKey, evidence);
+function EvidenceItem({ issueKey, evidence, sample }: { issueKey: string; evidence: EvidenceRef; sample: boolean }) {
+  const path = sample ? null : evidencePath(issueKey, evidence);
   return (
     <li>
       {evidence.note}, {formatTime(evidence.atMs)}
@@ -48,7 +50,7 @@ function EvidenceItem({ issueKey, evidence }: { issueKey: string; evidence: Evid
   );
 }
 
-function EvaluationCard({ evaluation, compact }: { evaluation: EvaluationView; compact: boolean }) {
+function EvaluationCard({ evaluation, compact, sample }: { evaluation: EvaluationView; compact: boolean; sample: boolean }) {
   return (
     <li className={`pl-eval pl-eval--${evaluation.verdict.toLowerCase()}`}>
       <p className="pl-eval-title">
@@ -66,7 +68,7 @@ function EvaluationCard({ evaluation, compact }: { evaluation: EvaluationView; c
         <>
           <ul className="pl-evidence">
             {evaluation.evidence.map((evidence) => (
-              <EvidenceItem key={`${evidence.kind}:${evidence.id}`} issueKey={evaluation.issueKey} evidence={evidence} />
+              <EvidenceItem key={`${evidence.kind}:${evidence.id}`} issueKey={evaluation.issueKey} evidence={evidence} sample={sample} />
             ))}
           </ul>
           <p className="pl-muted pl-small">
@@ -78,7 +80,7 @@ function EvaluationCard({ evaluation, compact }: { evaluation: EvaluationView; c
   );
 }
 
-export function ResultView({ result, compact = false }: Props) {
+export function ResultView({ result, compact = false, sample = false }: Props) {
   const first = result.evaluations[0];
   return (
     <article className="pl-result" aria-label={`ProofLine result for ${result.issueKey}`}>
@@ -93,7 +95,7 @@ export function ResultView({ result, compact = false }: Props) {
 
       <ul className="pl-evals">
         {result.evaluations.map((evaluation) => (
-          <EvaluationCard key={evaluation.key} evaluation={evaluation} compact={compact} />
+          <EvaluationCard key={evaluation.key} evaluation={evaluation} compact={compact} sample={sample} />
         ))}
       </ul>
 
