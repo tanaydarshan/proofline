@@ -1,6 +1,6 @@
 // The policy form as plain data, and its conversion to and from a draft. No React here, so it is tested directly.
 
-import type { PolicyDraft, PolicyIssue, SiteStatus, SiteWorkType } from './types';
+import type { PolicyDraft, PolicyIssue, RuleDraft, SiteStatus, SiteWorkType } from './types';
 
 export type Requirement = 'APPROVAL' | 'PRIOR_STATUS';
 
@@ -91,6 +91,34 @@ export function statusesFor(workTypes: SiteWorkType[], issueTypeId: string): Sit
 
 export function statusName(statuses: SiteStatus[], id: string): string {
   return statuses.find((status) => status.id === id)?.name ?? `status ${id}`;
+}
+
+/** Status id to name, across every work type given. Status ids are site-wide in Jira. */
+export function statusNames(workTypes: SiteWorkType[]): Map<string, string> {
+  const names = new Map<string, string>();
+  for (const type of workTypes) for (const status of type.statuses) names.set(status.id, status.name);
+  return names;
+}
+
+/**
+ * A rule's requirement for the published list, with status names in place of ids. The server writes the
+ * sentence with ids, because it does not read Jira to list policies. If any id has no known name, the
+ * server's sentence is kept as it is.
+ */
+export function requirementText(rule: RuleDraft | undefined, serverText: string, names: ReadonlyMap<string, string>): string {
+  if (!rule) return serverText;
+  const named = (ids: string[]): string | null =>
+    ids.length > 0 && ids.every((id) => names.has(id)) ? ids.map((id) => `"${names.get(id)}"`).join(' or ') : null;
+  if ('requiredPriorStatusIds' in rule) {
+    const list = named(rule.requiredPriorStatusIds);
+    return list ? `Earlier status ${list} before the gate` : serverText;
+  }
+  if (rule.anchor) {
+    const tail = `, after status ${rule.anchor.statusIds.join(' or ')}`;
+    const list = named(rule.anchor.statusIds);
+    if (list && serverText.endsWith(tail)) return `${serverText.slice(0, -tail.length)}, after status ${list}`;
+  }
+  return serverText;
 }
 
 /** Problems the form can see before sending; the server still runs every check. */
