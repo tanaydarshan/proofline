@@ -11,7 +11,7 @@ export { selectVersion } from './select.js';
 export { scopeVerdict, type ScopeVerdict } from './scope.js';
 export { classifyApproval, type ApprovalTiming } from './classify.js';
 export { lookupAnchor, type AnchorLookup } from './anchor.js';
-export { evaluateRule, type RuleContext, type RuleOutcome } from './rule.js';
+export { evaluateRule, evaluateStepRule, type RuleContext, type RuleOutcome, type StepContext } from './rule.js';
 export { evaluateIssue, rollUp } from './issue.js';
 export { preflight } from './preflight.js';
 export type * from './events.js';

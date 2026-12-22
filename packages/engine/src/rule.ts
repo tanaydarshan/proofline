@@ -6,7 +6,7 @@ import type { ApprovalCycle } from './approvals.js';
 import { classifyApproval } from './classify.js';
 import type { EvidenceRef } from './evaluation.js';
 import type { CanonicalEvent, EpochMs } from './events.js';
-import type { ApprovalRule } from './policy.js';
+import type { ApprovalRule, PriorStatusRule } from './policy.js';
 import type { Completeness } from './retrieval.js';
 import { Reason, type ReasonCode } from './verdict.js';
 
@@ -105,4 +105,33 @@ export function evaluateRule(context: RuleContext): RuleOutcome {
   if (rule.windowMs !== null) return answer(Reason.WINDOW_EXPIRED_WITHOUT_APPROVAL);
   if (nowMs <= gateMs + toleranceMs) return answer(Reason.ORDERING_AMBIGUOUS);
   return answer(Reason.APPROVAL_NOT_COMPLETED_AT_GATE);
+}
+
+export interface StepContext {
+  rule: PriorStatusRule;
+  gate: CanonicalEvent;
+  lookup: AnchorLookup;
+  stable: boolean;
+}
+
+/**
+ * A required earlier status, in any project (plan U3). The step is found before the gate, or a complete
+ * history shows it never happened. Approvals play no part, so their read does not matter.
+ */
+export function evaluateStepRule({ gate, lookup, stable }: StepContext): RuleOutcome {
+  const evidence = [gateEvidence(gate)];
+  const answer = (reason: ReasonCode): RuleOutcome => ({ reason, evidence, reevaluateAtMs: null });
+
+  if (lookup.kind === 'FOUND') {
+    evidence.push({
+      kind: lookup.eventId.endsWith(':initial-status') ? 'ISSUE_FIELD' : 'CHANGELOG',
+      id: lookup.eventId,
+      atMs: lookup.atMs,
+      note: 'Entered the required earlier status',
+    });
+    return answer(Reason.REQUIRED_STEP_BEFORE_GATE);
+  }
+  if (lookup.kind === 'UNOBSERVABLE') return answer(Reason.REQUIRED_STEP_UNOBSERVABLE);
+  // NEVER already needs a complete history; the read must also have been stable.
+  return answer(stable ? Reason.REQUIRED_STEP_SKIPPED : Reason.DATA_CHANGED_DURING_READ);
 }
