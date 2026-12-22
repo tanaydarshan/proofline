@@ -11,7 +11,9 @@ import {
   formFromDraft,
   formProblems,
   formatDay,
+  requirementText,
   statusesFor,
+  statusNames,
   type PolicyForm
 } from './form';
 import type { PolicyDraft, PolicySummary, ProjectRef, PublishAnswer, Recommendation, SiteWorkType } from './types';
@@ -63,6 +65,7 @@ export function PoliciesPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [showAllRecommendations, setShowAllRecommendations] = useState(false);
+  const [names, setNames] = useState<ReadonlyMap<string, string>>(new Map());
 
   const loadPolicies = useCallback(() => {
     callBackend<{ policies: PolicySummary[] }>('listPolicies')
@@ -76,6 +79,29 @@ export function PoliciesPage() {
       .then((result) => setProjects(result.projects))
       .catch((error: unknown) => console.error('ProofLine policies: project list failed', error));
   }, [loadPolicies]);
+
+  // Status names for the published list, read from each policy's projects as the signed-in user.
+  // Until they arrive, or if a read fails, the list shows the status ids the server wrote.
+  const policyProjectIds = policies.state === 'ready' ? [...new Set(policies.value.flatMap((p) => p.projectIds))].sort().join(',') : '';
+  useEffect(() => {
+    if (policyProjectIds === '') return;
+    let current = true;
+    for (const id of policyProjectIds.split(',')) {
+      callBackend<{ workTypes: SiteWorkType[] } | { error: string }>('projectWorkTypes', { projectId: id })
+        .then((result) => {
+          if (!current) return;
+          if ('error' in result) {
+            console.error('ProofLine policies: status names not read for a project:', result.error);
+            return;
+          }
+          setNames((known) => new Map([...known, ...statusNames(result.workTypes)]));
+        })
+        .catch((error: unknown) => console.error('ProofLine policies: status names not read for a project', error));
+    }
+    return () => {
+      current = false;
+    };
+  }, [policyProjectIds]);
 
   // Work types and statuses for the project chosen in the form.
   const projectId = form?.projectId ?? '';
@@ -400,7 +426,12 @@ export function PoliciesPage() {
                   <ul className="pl-rules">
                     {policy.rules.map((rule) => (
                       <li key={rule.ruleId}>
-                        {rule.display}: {rule.requirement}
+                        {rule.display}:{' '}
+                        {requirementText(
+                          policy.draft.rules.find((draftRule) => draftRule.ruleId === rule.ruleId),
+                          rule.requirement,
+                          names
+                        )}
                       </li>
                     ))}
                   </ul>

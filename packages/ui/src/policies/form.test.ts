@@ -7,10 +7,12 @@ import {
   formProblems,
   msToDateInput,
   policyIdFromName,
+  requirementText,
   statusesFor,
+  statusNames,
   type PolicyForm
 } from './form';
-import type { PolicyDraft, SiteWorkType } from './types';
+import type { ApprovalRuleDraft, PolicyDraft, PriorStatusRuleDraft, SiteWorkType } from './types';
 
 const WORK_TYPES: SiteWorkType[] = [
   {
@@ -107,5 +109,53 @@ describe('policy form', () => {
     expect(formProblems({ ...filled, requirement: 'PRIOR_STATUS', priorStatusId: '10011' })).toEqual([
       'The earlier status must differ from the status where work starts.'
     ]);
+  });
+});
+
+describe('published rules show status names', () => {
+  const names = statusNames(WORK_TYPES);
+  const step: PriorStatusRuleDraft = {
+    ruleId: 'review-before-done',
+    display: 'In Review before Done',
+    gateStatusIds: ['10014'],
+    includeInitialStatus: true,
+    requiredPriorStatusIds: ['10013']
+  };
+  const approval: ApprovalRuleDraft = {
+    ruleId: 'cab',
+    display: 'Authorize before Implementing',
+    gateStatusIds: ['10011'],
+    includeInitialStatus: true,
+    approvalName: 'Authorize',
+    windowMs: null
+  };
+
+  it('reads names from every work type, sub-tasks included', () => {
+    expect(names.get('10013')).toBe('Authorize');
+    expect(names.get('99')).toBe('Hidden');
+  });
+
+  it('names the earlier status a step rule needs', () => {
+    expect(requirementText(step, 'Earlier status 10013 before the gate', names)).toBe(
+      'Earlier status "Authorize" before the gate'
+    );
+    expect(
+      requirementText({ ...step, requiredPriorStatusIds: ['10013', '10011'] }, 'Earlier status 10013 or 10011 before the gate', names)
+    ).toBe('Earlier status "Authorize" or "Implementing" before the gate');
+  });
+
+  it('names the status an approval must follow', () => {
+    const anchored: ApprovalRuleDraft = { ...approval, anchor: { kind: 'STATUS_ENTERED', statusIds: ['10014'] } };
+    expect(requirementText(anchored, 'JSM approval "Authorize", before the gate, after status 10014', names)).toBe(
+      'JSM approval "Authorize", before the gate, after status "Done"'
+    );
+  });
+
+  it("keeps the server's sentence when there is nothing to name or a name is unknown", () => {
+    const plain = 'JSM approval "Authorize", before the gate';
+    expect(requirementText(approval, plain, names)).toBe(plain);
+    expect(requirementText(step, 'Earlier status 10013 before the gate', new Map())).toBe('Earlier status 10013 before the gate');
+    expect(requirementText({ ...step, requiredPriorStatusIds: ['10013', '404'] }, 'server text', names)).toBe('server text');
+    expect(requirementText(undefined, 'server text', names)).toBe('server text');
   });
 });
