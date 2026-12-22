@@ -79,7 +79,7 @@ Jira's standard change workflow has no way to approve a change after work has st
 
 ### Optional checks
 
-- **Permissions:** someone who cannot see a request in Jira gets "You can't view this request in Jira." and no data.
+- **Permissions:** someone who cannot see a request in Jira gets "You can't view this request in Jira." and no data. Tested on 22 Dec with a user who has no access to the CHG project.
 - **No changes to test on?** On **Investigate**, press **Try with sample data** and pick one of five change requests from our demo site. ProofLine's real engine judges them on the spot, and the page labels them as sample data. Nothing is read from your site.
 
 ---
