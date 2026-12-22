@@ -11,8 +11,7 @@ import {
   type Verdict,
 } from './verdict.js';
 
-// Blueprint 5.1 (25 codes), the three required-step codes from plan U3, the six pre-flight codes from plan U2
-// and the two pre-flight codes for required steps.
+// Blueprint 5.1 (25 codes), the three required-step codes from plan U3 and the eight pre-flight codes from plan U2 and U3.
 const EXPECTED: Record<Verdict, ReasonCode[]> = {
   COMPLIANT: [
     Reason.APPROVED_BEFORE_GATE,
@@ -49,9 +48,9 @@ const EXPECTED: Record<Verdict, ReasonCode[]> = {
     Reason.PREFLIGHT_APPROVAL_PENDING,
     Reason.PREFLIGHT_APPROVAL_DECLINED,
     Reason.PREFLIGHT_APPROVAL_NOT_FOUND,
+    Reason.PREFLIGHT_STEP_MISSING,
     Reason.PREFLIGHT_STEP_NOT_TAKEN,
     Reason.PREFLIGHT_APPROVED_BEFORE_STEP,
-    Reason.PREFLIGHT_REQUIRED_STEP_MISSING,
   ],
   NOT_APPLICABLE: [
     Reason.OUT_OF_SCOPE,
@@ -119,6 +118,13 @@ describe('preflightText', () => {
   it('says it cannot tell when the read does not settle it, never that it is non-compliant', () => {
     expect(preflightText(Reason.APPROVAL_RETRIEVAL_INCOMPLETE, facts, utc)).toBe(
       "Can't tell yet: Only some of the approvals could be read.",
+    );
+  });
+
+  it('says the step wording without needing an approval name', () => {
+    expect(preflightText(Reason.PREFLIGHT_STEP_DONE, null, utc)).toBe('Ready to start: the required earlier step is done');
+    expect(preflightText(Reason.PREFLIGHT_STEP_MISSING, undefined, utc)).toBe(
+      'Not ready yet: the required earlier step has not happened',
     );
   });
 

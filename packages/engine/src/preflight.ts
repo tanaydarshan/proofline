@@ -10,10 +10,9 @@ import { byPolicy, rollUp } from './issue.js';
 import { evaluationKey } from './key.js';
 import { normalise } from './normalise.js';
 import type { ApprovalRule, PolicyRule, PolicyVersion, PriorStatusRule } from './policy.js';
-import { evaluateRule } from './rule.js';
+import { evaluateRule, evaluateStepRule } from './rule.js';
 import { scopeVerdict } from './scope.js';
 import { selectVersion } from './select.js';
-import { evaluateRequiredStep } from './step.js';
 import { Reason, verdictOf, type PersistedVerdict, type ReasonCode } from './verdict.js';
 
 /** What a pre-flight says for each answer the normal decision can give. Never a NON_COMPLIANT code. */
@@ -31,22 +30,14 @@ function preflightReason(reason: ReasonCode, named: ApprovalCycle[]): ReasonCode
       return Reason.PREFLIGHT_STEP_NOT_TAKEN;
     case 'APPROVAL_PREDATES_ANCHOR':
       return Reason.PREFLIGHT_APPROVED_BEFORE_STEP;
+    case 'REQUIRED_STEP_BEFORE_GATE':
+      return Reason.PREFLIGHT_STEP_DONE;
+    case 'REQUIRED_STEP_SKIPPED':
+      return Reason.PREFLIGHT_STEP_MISSING;
     default:
       // Any other accusing answer (an approval that completes after "now" can only be clock skew)
       // becomes "cannot tell". The rest are already INCONCLUSIVE and pass through.
       return verdictOf(reason) === 'NON_COMPLIANT' ? Reason.ORDERING_AMBIGUOUS : reason;
-  }
-}
-
-/** The same for a required-step rule (plan U3): a step not taken yet is "not ready", never a breach. */
-function preflightStepReason(reason: ReasonCode): ReasonCode {
-  switch (reason) {
-    case 'REQUIRED_STEP_BEFORE_GATE':
-      return Reason.PREFLIGHT_STEP_DONE;
-    case 'REQUIRED_STEP_SKIPPED':
-      return Reason.PREFLIGHT_REQUIRED_STEP_MISSING;
-    default:
-      return verdictOf(reason) === 'NON_COMPLIANT' ? Reason.REQUIRED_STEP_UNOBSERVABLE : reason;
   }
 }
 
@@ -139,9 +130,9 @@ export function preflight(input: EvaluationInput, gateStatusId: string, nowMs: E
   }
 
   function addStepRule(version: PolicyVersion, rule: PriorStatusRule): void {
-    const outcome = evaluateRequiredStep(timeline, gate, rule, retrieval.stable);
-    add(version, rule, preflightStepReason(outcome.reason), {
-      // The made-up gate event has no Jira record to link to.
+    const lookup = lookupAnchor(timeline, gate, rule.requiredPriorStatusIds);
+    const outcome = evaluateStepRule({ rule, gate, lookup, stable: retrieval.stable });
+    add(version, rule, preflightReason(outcome.reason, []), {
       evidence: outcome.evidence.filter((ref) => ref.id !== gate.id),
     });
   }

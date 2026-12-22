@@ -6,10 +6,9 @@ import type { CanonicalEvent, EpochMs, Timeline } from './events.js';
 import { evaluationKey } from './key.js';
 import { gateEvents, normalise } from './normalise.js';
 import type { PolicyRule, PolicyVersion } from './policy.js';
-import { evaluateRule, type RuleOutcome } from './rule.js';
+import { evaluateRule, evaluateStepRule, type RuleOutcome } from './rule.js';
 import { scopeVerdict } from './scope.js';
 import { selectVersion } from './select.js';
-import { evaluateRequiredStep } from './step.js';
 import { isFinalVerdict, Reason, verdictOf, type PersistedVerdict, type ReasonCode, type Verdict } from './verdict.js';
 
 export function rollUp(verdicts: Verdict[]): Verdict {
@@ -126,7 +125,8 @@ export function evaluateIssue(input: EvaluationInput, nowMs: EpochMs): Investiga
       if (scope === 'UNKNOWN') {
         record(policyId, version, rule, gate, bare(Reason.SCOPE_UNRESOLVABLE));
       } else if (rule.approvalName === undefined) {
-        record(policyId, version, rule, gate, evaluateRequiredStep(timeline, gate, rule, retrieval.stable));
+        const lookup = lookupAnchor(timeline, gate, rule.requiredPriorStatusIds);
+        record(policyId, version, rule, gate, evaluateStepRule({ rule, gate, lookup, stable: retrieval.stable }));
       } else {
         const outcome = evaluateRule({
           rule,

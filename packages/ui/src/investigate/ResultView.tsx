@@ -71,9 +71,7 @@ function EvaluationCard({
         {evaluation.policy?.ruleDisplay ?? evaluation.ruleId}
       </p>
       <p>
-        {preflight && evaluation.preflight
-          ? preflightText(evaluation.reason, evaluation.preflight, formatTime)
-          : evaluation.reasonText}
+        {preflight ? preflightText(evaluation.reason, evaluation.preflight, formatTime) : evaluation.reasonText}
       </p>
       <p className="pl-muted">
         {preflight

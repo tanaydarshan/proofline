@@ -93,11 +93,11 @@ Status as of the morning of 22 Dec. Recheck every row after the 19:00 code freez
 | Step 1, install | Production deploy, installation link, App ID | Tanay | Not done | Nothing to cut: P0 |
 | Step 1, three tabs | Global page with Investigate, Audit, Policies | Laiba | In PR #4 (draft) | Change the tab list to what exists |
 | Step 2 | Policies screen and recommended policies | Tanay | In PR #3, not merged | P0: must ship |
-| 1a steps 3 and 4 (Not ready yet, Ready to start) | U2 pre-flight: engine `preflight` and the panel | Bharath, Laiba | Engine by Bharath (PR #8), wired in by Tanay (PR #9); tested live on development | Check live on staging. If it fails, delete steps 3 and 4 and renumber |
+| 1a steps 3 and 4 (Not ready yet, Ready to start) | U2 pre-flight: engine `preflight` and the panel | Bharath, Laiba | Engine by Bharath (PR #8, merged), wired in by Tanay (PR #9); tested live on development | Check live on staging. If it fails, delete steps 3 and 4 and renumber |
 | 1a step 6, 1b, 1c (verdicts) | `investigate` pipeline: retrieval, storage, resolver | Hari, Laiba | Built 22 Dec by Tanay (PR #9): retrieval, storage and the pipeline behind the resolver | P0: check CHG-1 to 3 live on staging |
 | "The ProofLine panel" | Issue panel | Laiba | In PR #4 (draft) | Say "open Investigate and enter the key" instead |
 | 1c | Nothing new in ProofLine | Tanay | Workflow steps not yet tried on a fresh site | Time it on the fresh site; keep it optional |
-| Path 2 | U3 required-step judging in the engine | Bharath | Built 22 Dec by Tanay (PR #9) | Check DEV-2 live. If it fails, delete Path 2, call path 1 "the test", and remove "Code review before Done" from step 2 |
+| Path 2 | U3 required-step judging in the engine | Bharath | Merged (PR #10); DEV-1 and DEV-2 right live on development | Check DEV-2 live. If it fails, delete Path 2, call path 1 "the test", and remove "Code review before Done" from step 2 |
 | Step 3 | U4 audit screen and audit pack | Hari | Built 22 Dec by Tanay (PR #9) | Check live on staging |
 | Step 3, "moved by", incidents | U5 | Hari, Laiba | Engine has `gateActorType`, and the Investigate result view already says who moved it (PR #4). The audit has a "Moved by" column. Linked incidents are not built, and step 3 no longer mentions them | Nothing more |
 | Step 4 | Rovo agent and actions; tests D1 and D2 | Tanay | Merged. D1 and D2 passed on 22 Dec. The summary tier (verdict and why) and the exceptions list are built on the pipeline (Built 22 Dec by Tanay (PR #9)) | Check the three starters live on staging |

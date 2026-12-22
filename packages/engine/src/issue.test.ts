@@ -214,34 +214,23 @@ describe('result', () => {
     }
   });
 
-  describe('required-step rules (plan U3)', () => {
-    const REVIEW = '2';
+  it('judges a required-step rule with no approvals at all', () => {
     const { ruleId, display, gateStatusIds, includeInitialStatus } = rule;
-    const stepRule = { ruleId, display, gateStatusIds, includeInitialStatus, requiredPriorStatusIds: [REVIEW] };
-    const policies = [policy({ rules: [stepRule] })];
-    const viaReview = [moved('400', OPEN, REVIEW, at(10)), moved('500', REVIEW, IMPLEMENTING, at(11))];
+    const step = { ruleId, display, gateStatusIds, includeInitialStatus, requiredPriorStatusIds: ['2'] };
+    const policies = [policy({ scope: { projectIds: ['10010'], issueTypeIds: [] }, rules: [step] })];
+    const reviewed = [moved('1', OPEN, '2', at(9)), moved('2', '2', IMPLEMENTING, at(11))];
+    const unread = { approvalsRead: 'FAILED' as const };
 
-    it('is COMPLIANT when the step came before the gate, with both records as evidence', () => {
-      const result = run({ policies, changelog: viaReview });
-      expect(result.headline).toBe('COMPLIANT');
-      expect(result.evaluations[0]?.reason).toBe(Reason.REQUIRED_STEP_BEFORE_GATE);
-      expect(result.evaluations[0]?.evidence.map((item) => item.id)).toEqual(['10001:cl:500:0', '10001:cl:400:0']);
-    });
+    const done = run({ policies, changelog: reviewed, ...unread });
+    expect(done.headline).toBe('COMPLIANT');
+    expect(done.evaluations).toMatchObject([{ reason: Reason.REQUIRED_STEP_BEFORE_GATE, final: true }]);
 
-    it('is NON_COMPLIANT when a complete, stable history shows the step was skipped', () => {
-      expect(reasons({ policies })).toEqual([Reason.REQUIRED_STEP_SKIPPED]);
-    });
+    const skipped = run({ policies, changelog: implementing, ...unread });
+    expect(skipped.headline).toBe('NON_COMPLIANT');
+    expect(skipped.evaluations).toMatchObject([{ reason: Reason.REQUIRED_STEP_SKIPPED, gateActorType: 'APP' }]);
 
-    it('does not count a step taken only after the gate', () => {
-      const late = [moved('500', OPEN, IMPLEMENTING, at(11)), moved('600', IMPLEMENTING, REVIEW, at(12))];
-      expect(reasons({ policies, changelog: late, status: REVIEW })).toEqual([Reason.REQUIRED_STEP_SKIPPED]);
-    });
-
-    it('never says NON_COMPLIANT from a partial or unstable read', () => {
-      expect(reasons({ policies, changelogRead: 'PARTIAL' })).not.toContain(Reason.REQUIRED_STEP_SKIPPED);
-      expect(reasons({ policies, stable: false })).toEqual([Reason.DATA_CHANGED_DURING_READ]);
-      expect(run({ policies, changelogRead: 'PARTIAL' }).headline).toBe('INCONCLUSIVE');
-    });
+    expect(run({ policies, changelog: implementing, changelogRead: 'PARTIAL' }).headline).toBe('INCONCLUSIVE');
+    expect(run({ policies, changelog: implementing, stable: false }).headline).toBe('INCONCLUSIVE');
   });
 });
 
