@@ -2,7 +2,7 @@
 
 A Forge app that proves Jira changes followed their approval policy: before work starts (pre-flight), after it ships (verdict with evidence), and across a project (audit). Built for Atlassian Codegeist 2026.
 
-For today, `docs/plan-24h.md` decides scope and order. `docs/blueprint.md` says how things must behave. Build only the task you are given.
+`docs/blueprint.md` says how things must behave. Build only the task you are given.
 
 ## Layout
 
