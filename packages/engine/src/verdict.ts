@@ -41,6 +41,8 @@ const TABLE = {
   PREFLIGHT_APPROVAL_DECLINED: ['INCONCLUSIVE', 'The required approval was declined.'],
   PREFLIGHT_APPROVAL_NOT_FOUND: ['INCONCLUSIVE', 'No approval was found for this request.'],
   PREFLIGHT_STEP_NOT_TAKEN: ['INCONCLUSIVE', 'The step before the approval has not happened yet.'],
+  PREFLIGHT_STEP_DONE: ['COMPLIANT', 'The required earlier step has happened.'],
+  PREFLIGHT_STEP_MISSING: ['INCONCLUSIVE', 'The required earlier step has not happened yet.'],
   PREFLIGHT_APPROVED_BEFORE_STEP: ['INCONCLUSIVE', 'The approval came before an earlier step it must follow, so it would not count yet.'],
 
   OUT_OF_SCOPE: ['NOT_APPLICABLE', 'The policy did not cover this work item at that time.'],
@@ -84,8 +86,13 @@ export interface PreflightFacts {
  * The pre-flight sentence for one evaluation (plan U2). The caller formats times, because only the
  * viewer's side knows the viewer's time zone.
  */
-export function preflightText(reason: ReasonCode, facts: PreflightFacts, formatTime: (ms: number) => string): string {
-  const { approvalName: name, approvalCompletedAtMs: completedAtMs } = facts;
+export function preflightText(
+  reason: ReasonCode,
+  facts: PreflightFacts | null | undefined,
+  formatTime: (ms: number) => string,
+): string {
+  const name = facts?.approvalName ?? 'the approval';
+  const completedAtMs = facts?.approvalCompletedAtMs ?? null;
   switch (reason) {
     case 'PREFLIGHT_APPROVED':
       return completedAtMs === null
@@ -99,6 +106,10 @@ export function preflightText(reason: ReasonCode, facts: PreflightFacts, formatT
       return `Not ready yet: no ${name} found`;
     case 'PREFLIGHT_STEP_NOT_TAKEN':
       return `Not ready yet: the step before ${name} has not happened`;
+    case 'PREFLIGHT_STEP_DONE':
+      return 'Ready to start: the required earlier step is done';
+    case 'PREFLIGHT_STEP_MISSING':
+      return 'Not ready yet: the required earlier step has not happened';
     case 'PREFLIGHT_APPROVED_BEFORE_STEP':
       return `Not ready yet: ${name} was given before an earlier step it must follow`;
     default:

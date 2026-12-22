@@ -172,12 +172,20 @@ describe('what it will not claim', () => {
     expect(result.headline).toBe('INCONCLUSIVE');
   });
 
-  it('does not judge a required-step rule yet', () => {
+  it('judges a required-step rule from the history alone', () => {
     const { ruleId, display, gateStatusIds, includeInitialStatus } = rule;
-    const step: PolicyRule = { ruleId, display, gateStatusIds, includeInitialStatus, requiredPriorStatusIds: ['2'] };
-    expect(ask({ policies: [policy([step])] }).evaluations).toMatchObject([
-      { reason: Reason.REQUIRED_STEP_UNOBSERVABLE },
+    const step: PolicyRule = { ruleId, display, gateStatusIds, includeInitialStatus, requiredPriorStatusIds: ['7'] };
+    const policies = [policy([step])];
+    const reviewed = [entered('1', '1', '7', at(9)), entered('2', '7', AWAITING, at(10))];
+
+    expect(sentence({ policies, changelog: reviewed })).toBe('Ready to start: the required earlier step is done');
+    expect(ask({ policies, changelog: reviewed }).headline).toBe('COMPLIANT');
+    expect(sentence({ policies })).toBe('Not ready yet: the required earlier step has not happened');
+    // With only part of the history, even the project at that time cannot be proved.
+    expect(ask({ policies, changelogRead: 'PARTIAL' }).evaluations).toMatchObject([
+      { reason: Reason.SCOPE_UNRESOLVABLE },
     ]);
+    expect(ask({ policies, changelog: reviewed, approvalsRead: 'FAILED' }).headline).toBe('COMPLIANT');
   });
 
   it('is never NON_COMPLIANT, and never final, for any shape of evidence', () => {
@@ -185,8 +193,10 @@ describe('what it will not claim', () => {
       [cycle('APPROVED', at(12))], [cycle('APPROVED', null)], [cycle('UNKNOWN', null)]];
     const anchored: ApprovalRule = { ...rule, anchor: { kind: 'STATUS_ENTERED', statusIds: ['9'] } };
     const windowed: ApprovalRule = { ...rule, windowMs: 3_600_000 };
+    const { ruleId, display, gateStatusIds, includeInitialStatus } = rule;
+    const step: PolicyRule = { ruleId, display, gateStatusIds, includeInitialStatus, requiredPriorStatusIds: ['7'] };
     for (const approvals of cycles) {
-      for (const rules of [[rule], [anchored], [windowed]]) {
+      for (const rules of [[rule], [anchored], [windowed], [step]]) {
         for (const approvalsRead of ['COMPLETE', 'PARTIAL', 'FAILED'] as Completeness[]) {
           for (const stable of [true, false]) {
             for (const changelogRead of ['COMPLETE', 'PARTIAL'] as Completeness[]) {

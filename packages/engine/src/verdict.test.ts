@@ -11,13 +11,14 @@ import {
   type Verdict,
 } from './verdict.js';
 
-// Blueprint 5.1 (25 codes), the three required-step codes from plan U3 and the six pre-flight codes from plan U2.
+// Blueprint 5.1 (25 codes), the three required-step codes from plan U3 and the eight pre-flight codes from plan U2 and U3.
 const EXPECTED: Record<Verdict, ReasonCode[]> = {
   COMPLIANT: [
     Reason.APPROVED_BEFORE_GATE,
     Reason.APPROVED_WITHIN_WINDOW,
     Reason.REQUIRED_STEP_BEFORE_GATE,
     Reason.PREFLIGHT_APPROVED,
+    Reason.PREFLIGHT_STEP_DONE,
   ],
   NON_COMPLIANT: [
     Reason.GATE_BEFORE_APPROVAL,
@@ -47,6 +48,7 @@ const EXPECTED: Record<Verdict, ReasonCode[]> = {
     Reason.PREFLIGHT_APPROVAL_PENDING,
     Reason.PREFLIGHT_APPROVAL_DECLINED,
     Reason.PREFLIGHT_APPROVAL_NOT_FOUND,
+    Reason.PREFLIGHT_STEP_MISSING,
     Reason.PREFLIGHT_STEP_NOT_TAKEN,
     Reason.PREFLIGHT_APPROVED_BEFORE_STEP,
   ],
@@ -68,7 +70,7 @@ describe('reason code table', () => {
 
   it('is closed: exactly the expected codes, each once', () => {
     const expected = VERDICTS.flatMap((verdict) => EXPECTED[verdict]);
-    expect(expected).toHaveLength(34);
+    expect(expected).toHaveLength(36);
     expect([...REASON_CODES].sort()).toEqual([...expected].sort());
   });
 
@@ -93,7 +95,7 @@ describe('reason code table', () => {
 
   it('never lets a pre-flight code mean NON_COMPLIANT', () => {
     const preflight = REASON_CODES.filter((code) => code.startsWith('PREFLIGHT_'));
-    expect(preflight).toHaveLength(6);
+    expect(preflight).toHaveLength(8);
     for (const code of preflight) expect(verdictOf(code)).not.toBe('NON_COMPLIANT');
   });
 });
@@ -116,6 +118,13 @@ describe('preflightText', () => {
   it('says it cannot tell when the read does not settle it, never that it is non-compliant', () => {
     expect(preflightText(Reason.APPROVAL_RETRIEVAL_INCOMPLETE, facts, utc)).toBe(
       "Can't tell yet: Only some of the approvals could be read.",
+    );
+  });
+
+  it('says the step wording without needing an approval name', () => {
+    expect(preflightText(Reason.PREFLIGHT_STEP_DONE, null, utc)).toBe('Ready to start: the required earlier step is done');
+    expect(preflightText(Reason.PREFLIGHT_STEP_MISSING, undefined, utc)).toBe(
+      'Not ready yet: the required earlier step has not happened',
     );
   });
 
