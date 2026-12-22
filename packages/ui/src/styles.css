@@ -82,3 +82,255 @@ body {
 .pl-message--error {
   color: var(--ds-text-danger, #ae2e24);
 }
+
+/* Shared by the Investigate and Policies screens. */
+.pl-toolbar,
+.pl-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+/* Centred so the work item key input lines up with the buttons. */
+.pl-toolbar {
+  align-items: center;
+  margin: 16px 0;
+}
+
+.pl-inline {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+/* Investigate screen and issue panel (Laiba). */
+.pl-key-input {
+  font: inherit;
+  padding: 6px 8px;
+  width: 160px;
+  border: 1px solid var(--ds-border-input, #8590a2);
+  border-radius: 3px;
+  background: var(--ds-background-input, #ffffff);
+  color: var(--ds-text, #172b4d);
+}
+
+/* Policies screen (Tanay). */
+.pl-policies h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin: 24px 0 8px;
+}
+
+.pl-button {
+  font: inherit;
+  padding: 6px 12px;
+  border-radius: 3px;
+  border: 1px solid var(--ds-border, #091e4224);
+  background: var(--ds-background-neutral, #091e420f);
+  color: var(--ds-text, #172b4d);
+  cursor: pointer;
+}
+
+.pl-button--primary {
+  background: var(--ds-background-brand-bold, #0c66e4);
+  border-color: transparent;
+  color: var(--ds-text-inverse, #ffffff);
+}
+
+.pl-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.pl-button:focus-visible,
+.pl-field input:focus-visible,
+.pl-field select:focus-visible {
+  outline: 2px solid var(--ds-border-focused, #388bff);
+  outline-offset: 2px;
+}
+
+.pl-card {
+  border: 1px solid var(--ds-border, #091e4224);
+  border-radius: 3px;
+  padding: 16px;
+  margin: 16px 0;
+}
+
+.pl-card h3 {
+  margin-top: 0;
+}
+
+.pl-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pl-list-item {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 12px 0;
+  border-top: 1px solid var(--ds-border, #091e4224);
+}
+
+.pl-list-item:first-child {
+  border-top: none;
+}
+
+.pl-rules {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+
+.pl-hash {
+  font-family: SFMono-Regular, Consolas, monospace;
+  font-size: 12px;
+}
+
+.pl-badge {
+  margin-left: 8px;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 12px;
+  background: var(--ds-background-neutral, #091e420f);
+}
+
+.pl-form {
+  display: grid;
+  gap: 12px;
+  max-width: 560px;
+}
+
+.pl-field {
+  display: grid;
+  gap: 4px;
+  border: none;
+  margin: 0;
+  padding: 0;
+}
+
+.pl-field > span,
+.pl-field > legend {
+  font-weight: 600;
+  padding: 0;
+}
+
+.pl-field input,
+.pl-field select {
+  font: inherit;
+  padding: 6px 8px;
+  border: 1px solid var(--ds-border-input, #8590a2);
+  border-radius: 3px;
+  background: var(--ds-background-input, #ffffff);
+  color: var(--ds-text, #172b4d);
+}
+
+.pl-problems {
+  margin: 0;
+  padding-left: 20px;
+}
+
+.pl-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+}
+
+.pl-notice {
+  border-radius: 3px;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+
+.pl-notice p {
+  margin: 2px 0;
+}
+
+.pl-notice--success {
+  background: var(--ds-background-success, #dcfff1);
+}
+
+.pl-notice--warning {
+  background: var(--ds-background-warning, #fff7d6);
+}
+
+.pl-notice--error {
+  background: var(--ds-background-danger, #ffeceb);
+}
+
+/* Investigate result view (Laiba). */
+.pl-headline {
+  font-size: 18px;
+  margin: 16px 0 4px;
+}
+
+.pl-headline--compliant strong {
+  color: var(--ds-text-success, #216e4e);
+}
+
+.pl-headline--non_compliant strong {
+  color: var(--ds-text-danger, #ae2e24);
+}
+
+.pl-headline--inconclusive strong {
+  color: var(--ds-text-warning, #a54800);
+}
+
+.pl-evals {
+  list-style: none;
+  padding: 0;
+  margin: 12px 0;
+}
+
+.pl-eval {
+  border: 1px solid var(--ds-border, #091e4224);
+  border-left-width: 4px;
+  border-radius: 3px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+}
+
+.pl-eval p {
+  margin: 4px 0;
+}
+
+.pl-eval--compliant {
+  border-left-color: var(--ds-border-success, #22a06b);
+}
+
+.pl-eval--non_compliant {
+  border-left-color: var(--ds-border-danger, #e2483d);
+}
+
+.pl-eval--inconclusive {
+  border-left-color: var(--ds-border-warning, #e56910);
+}
+
+.pl-eval-title {
+  font-weight: 600;
+}
+
+.pl-verdict {
+  text-transform: uppercase;
+  font-size: 12px;
+  letter-spacing: 0.02em;
+}
+
+.pl-evidence {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+
+.pl-small,
+.pl-small-heading {
+  font-size: 12px;
+}
+
+.pl-small-heading {
+  font-weight: 600;
+  margin: 12px 0 4px;
+}

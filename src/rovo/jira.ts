@@ -1,6 +1,9 @@
 // The only file in src/rovo that talks to Forge. Everything else takes these as plain functions,
 // so the actions can be tested without Forge.
 import api, { getAppContext, route } from '@forge/api';
+import type { ProbeCalls } from '../auth/authorize';
+import { userProbeCalls } from '../auth/jira';
+import { pendingPipeline, type InvestigatePipeline } from '../resolvers/investigate';
 import type { AppIds } from './links';
 
 export interface IssueRead {
@@ -22,6 +25,10 @@ export interface RovoDeps {
   fetchServerInfoBaseUrl(): Promise<string | null>;
   appIds(): AppIds | null;
   now(): number;
+  /** Laiba's access probes, made as the asking user (src/auth/jira.ts). */
+  probes: ProbeCalls;
+  /** The pipeline the Investigate screen uses. Until it can judge, answers stay link-only. */
+  pipeline: InvestigatePipeline;
 }
 
 const PAGE_SIZE = 100;
@@ -80,5 +87,14 @@ function appIds(): AppIds | null {
 }
 
 export function forgeDeps(): RovoDeps {
-  return { readIssueAsUser, countIssuesAsUser, fetchServerInfoBaseUrl, appIds, now: () => Date.now() };
+  // Swap pendingPipeline for Hari's investigateOnDemand here and in src/resolvers/index.ts together.
+  return {
+    readIssueAsUser,
+    countIssuesAsUser,
+    fetchServerInfoBaseUrl,
+    appIds,
+    now: () => Date.now(),
+    probes: userProbeCalls,
+    pipeline: pendingPipeline
+  };
 }
