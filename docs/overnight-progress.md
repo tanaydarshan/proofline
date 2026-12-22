@@ -1,6 +1,6 @@
 # Overnight progress (22 Dec 2026)
 
-Tanay asked for the remaining work to continue overnight. Committed on 22 Dec after Tanay's "approve commit", on three local branches: `tanay/demo-notes` (these notes and docs/demo-seed.md, in the main checkout), `tanay/policy` and `draft/laiba-overnight`. Nothing is pushed until Tanay says "approve push". No staging or production deploys. No passwords.
+Tanay asked for the remaining work to continue overnight. Committed on 22 Dec after Tanay's "approve commit", on three local branches: `tanay/demo-notes` (these notes and docs/demo-seed.md, in the main checkout), `tanay/policy` and `draft/laiba-overnight`. Pushed after Tanay's "approve push" and opened as PRs #2 (these notes), #3 (`tanay/policy`) and #4 (`draft/laiba-overnight`, a draft). The rest of the demo data (CHG-7 to CHG-14, the automation rule, DEV) was added on the morning of 22 Dec and is recorded in docs/demo-seed.md. No staging or production deploys. No passwords.
 
 ## Demo site (browser pane, site one-atlas-t6a6m)
 

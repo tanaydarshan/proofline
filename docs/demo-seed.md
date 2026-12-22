@@ -54,11 +54,13 @@ Workflow: Review → (Normal change) → Planning → (Ready for approval) → *
 | Transition | Implement: Awaiting implementation → Implementing | |
 | Transition (demo only) | Start anyway: Authorize → Implementing | |
 | Transition (demo only) | Request approval: Implementing → Authorize (added 22 Dec, finding 5) | 3 |
-| Automation rule | Label `auto-start` moves to Implementing (not built yet) | |
+| Automation rule | "Demo: label auto-start moves a change to Implementing" (CHG space settings → Automation, enabled). Trigger: Labels changed. Condition: Labels contains `auto-start`. Action: transition to Implementing | |
+| Work type | [System] Incident (CHG-8 only; outside policy scope) | 10006 |
+| Link type | Problem/Incident ("causes" / "is caused by") | 10006 |
 
 Browse permission on CHG: the Administrators, Service Desk Team and atlassian-addons-project-access roles, plus portal-only access for customers to their own requests. No group-wide or "any user" grant, so user B cannot see CHG.
 
-Site time zone is America/New_York (UTC−5). All times below are site time on 21 Dec 2026 (16:03 to 16:16 is 02:33 to 02:46 IST on 22 Dec; 20:35 is 07:05 IST).
+Site time zone is America/New_York (UTC−5). All times below are site time on 21 Dec 2026 (16:03 to 16:16 is 02:33 to 02:46 IST on 22 Dec; 20:35 is 07:05 IST; 22:02 to 22:37 is 08:32 to 09:07 IST).
 
 ### What the site taught us (read this, Hari and Bharath)
 
@@ -70,19 +72,30 @@ Site time zone is America/New_York (UTC−5). All times below are site time on 2
    - **Demo fix (site only), done:** add a demo-only transition "Request approval: Implementing → Authorize". Then CHG-2 goes Implementing → Authorize → approved → Awaiting implementation → Implementing. Its first gate (16:09:42) then has an approval completed after it, so GATE_BEFORE_APPROVAL; its second gate is COMPLIANT. The same transition also makes APPROVED_AFTER_WINDOW possible on camera (Emergency override → Implementing, then approval more than `windowMs` later).
    - **Engine fix (Bharath), after the deadline:** when the changelog shows the gate was entered *directly from the status that holds the approval* (here Authorize → Implementing), the approval was provably not complete at the gate, because a completed approval moves the request on by itself. That is APPROVAL_NOT_COMPLETED_AT_GATE. It needs the policy to name that status, so it changes the rule shape. Real customers hit this case every time someone starts work without approval, so it is worth doing after the deadline even if the demo uses the site fix.
 6. **APPROVED_AFTER_WINDOW is now possible** with the Request approval transition (finding 5): enter Implementing without approval, then Request approval and approve more than `windowMs` later. Before the transition existed, every route into Implementing that kept an approval went through Approve first, so the approval was always before the gate.
-7. **Checked with the real engine on 22 Dec.** The CHG-1 to CHG-6 history and approvals were read from the site's REST APIs and run through `evaluateIssue` (Bharath's `feature/brt-engine` build) with policy `change-approval-chg` v1. Every headline and reason below matched.
+7. **Checked with the real engine on 22 Dec.** The CHG-1 to CHG-14 history and approvals were read from the site's REST APIs and run through `evaluateIssue` (the engine at `3fc8954`, which is what `main` has since PR #1) with policy `change-approval-chg` v1. Every CHG headline and reason below matched.
+8. **An automation move is recorded with author account type `app`.** CHG-7's move into Implementing at 22:04:30 was made by the automation rule, and its changelog entry's author has `accountType: "app"`; moves made by people have `"atlassian"`. The engine turns this into `gateActorType: APP`, so the verdict can say "moved by an app". The automation move also made JSM delete the pending approval, exactly as in finding 2.
+9. **The engine only checks scope when a gate is entered.** CHG-8 is an incident (outside the policy's work types) and never enters Implementing, so its result is NOT_APPLICABLE with reason NO_GATE_EVENT, not OUT_OF_SCOPE. OUT_OF_SCOPE only appears for an out-of-scope item that does enter a gate status.
+10. **Required-step rules are not judged yet (engine, Bharath).** `issue.ts` records REQUIRED_STEP_UNOBSERVABLE for every rule that has no `approvalName`, on every branch including `main`. Run with a "In Review before Done" rule on DEV, both DEV-1 and DEV-2 come out INCONCLUSIVE, REQUIRED_STEP_UNOBSERVABLE. The reasons REQUIRED_STEP_BEFORE_GATE and REQUIRED_STEP_SKIPPED exist in `verdict.ts` but nothing produces them. Until they are implemented, the DEV part of the video shows INCONCLUSIVE, or is left out.
 
 ## Project DEV (Jira Software)
 
+Created 21 Dec from the Kanban template as a **team-managed** space named "Dev Team", with "In Review" added between In Progress and Done. Team-managed workflows allow any status to any status, so a work item can skip In Review.
+
 | Item | Name | Id |
 |---|---|---|
-| Project | DEV | |
-| Status | In Review | |
-| Status | Done | |
+| Project | DEV (team-managed, `software`, `next-gen`) | 10202 |
+| Board | Dev Team board | 179 |
+| Status | To Do (initial) | 10000 |
+| Status | In Progress | 3 |
+| Status | In Review (the required step) | 10001 |
+| Status | Done (the gate) | 10002 |
+| Work type | Story | 10206 |
+| Work type | Bug | 10207 |
+| Work type | Task | 10208 |
 
 ## Requests and expected results
 
-All created 21 Dec 2026, site time (UTC−5). Each was raised on behalf of a sample user; Tanay is the CAB approver.
+All created 21 Dec 2026, site time (UTC−5). Each CHG request was raised on behalf of a sample user; Tanay is the CAB approver. Every CHG request that went to Authorize has Approver groups set to change-advisory-board.
 
 | Key | Summary | What happened (site time) | Expected verdict | Expected reason |
 |---|---|---|---|---|
@@ -91,10 +104,17 @@ All created 21 Dec 2026, site time (UTC−5). Each was raised on behalf of a sam
 | CHG-3 | Rotate TLS certificates | Review → Standard change → Awaiting implementation 16:11:07 → Implementing 16:11:17. Never entered Authorize, no approval record | INCONCLUSIVE | APPROVAL_ABSENT_UNPROVEN |
 | CHG-4 | Emergency: restart authentication service | Review → Authorize 16:12:31; approval created 16:12:31, approved 16:15:50 (3 min 19 s later) → Awaiting implementation 16:15:50 → Implementing 16:16:10 | COMPLIANT (a window counts from the gate, and this approval came 20 s before it) | APPROVED_BEFORE_GATE |
 | CHG-5 | Upgrade VPN concentrator firmware | Review → Authorize 16:13:34; approval pending since 16:13:35. Leave it there | Pre-flight: Not ready yet | Approval pending |
-| CHG-6 | Decommission legacy FTP server | Review → Authorize 16:14:52; declined 16:15:08 → Declined | NOT_APPLICABLE (never reached the gate) | Declined |
-| CHG-7 | (to create) Moved by the `auto-start` automation rule while approval pending, then Request approval and approve (as CHG-2) | | NON_COMPLIANT | GATE_BEFORE_APPROVAL, moved by an app |
-| CHG-9 | (Hari and Bharath, test B4) Created directly in Implementing. CHG-8 may be used as a scratch request to reach key 9 | | Gate found exactly once | |
-| DEV-1 | (to create) | In Review, then Done | COMPLIANT | REQUIRED_STEP_BEFORE_GATE |
-| DEV-2 | (to create) | Straight to Done | NON_COMPLIANT | REQUIRED_STEP_SKIPPED |
+| CHG-6 | Decommission legacy FTP server | Review → Authorize 16:14:52; declined 16:15:08 → Declined | NOT_APPLICABLE (never reached the gate) | NO_GATE_EVENT (declined) |
+| CHG-7 | Restart message queue cluster | Review → Authorize 22:03:53 (approval created, pending). Label `auto-start` added → the **automation rule** moved it Authorize → Implementing 22:04:30 (author type `app`, finding 8); JSM deleted the pending approval. Then **Request approval** → Authorize 22:04:54; approval created 22:04:55, approved 22:05:09 → Awaiting implementation 22:05:10 → Implementing 22:05:26 | NON_COMPLIANT (headline). The 22:04:30 start is NON_COMPLIANT and moved by an app, the 22:05:26 start is COMPLIANT | GATE_BEFORE_APPROVAL (first start), APPROVED_BEFORE_GATE (second start) |
+| CHG-8 | Card payments failing after payment gateway patch | [System] Incident, created 22:06:11, left Open. Linked: CHG-8 "is caused by" CHG-2 (the change that started without approval) | NOT_APPLICABLE (an incident, never enters a gate status, finding 9) | NO_GATE_EVENT |
+| CHG-9 | Add read replica to reporting database | Review → Authorize 22:11:55; approval created 22:11:55, approved 22:12:04 → Awaiting implementation 22:12:04 → Implementing 22:12:17 → Completed 22:12:49 | COMPLIANT | APPROVED_BEFORE_GATE |
+| CHG-10 | Upgrade load balancer operating system | Review → Authorize 22:13:32; approval created 22:13:32, approved 22:13:44 → Awaiting implementation 22:13:44 → Implementing 22:13:58 → **Failed** 22:14:30 (resolution Software failure) | COMPLIANT (a failed change can still have followed the policy) | APPROVED_BEFORE_GATE |
+| CHG-11 | Hotfix: disable broken search indexer | Review → **Emergency override** → Implementing 22:15:08 with no approval. Then Request approval → Authorize 22:15:22; approval created 22:15:22, approved 22:15:30 → Awaiting implementation 22:15:30 → Implementing 22:15:43. Left in Implementing | NON_COMPLIANT (headline). The 22:15:08 start is NON_COMPLIANT, the 22:15:43 start is COMPLIANT | GATE_BEFORE_APPROVAL (first start), APPROVED_BEFORE_GATE (second start) |
+| CHG-12 | Renew internal wildcard certificate | Review → Standard change → Awaiting implementation 22:16:07 → Implementing 22:16:19 → Completed 22:16:44. No approver group, no approval record | INCONCLUSIVE | APPROVAL_ABSENT_UNPROVEN |
+| CHG-13 | Migrate file shares to the new NAS | Review → Authorize 22:17:22; approval created 22:17:23, declined 22:17:30 → Declined | NOT_APPLICABLE (never reached the gate) | NO_GATE_EVENT |
+| CHG-14 | Increase API gateway rate limits | Review → Authorize 22:31:15; approval created 22:31:15, approved 22:31:23 → Awaiting implementation 22:31:23. Leave it there | NOT_APPLICABLE today. Pre-flight: Ready to start | NO_GATE_EVENT |
+| (next free key) | (Hari and Bharath, test B4) Created directly in Implementing | Use the next free CHG key (CHG-15 or later); CHG-8 to CHG-14 are now demo data | Gate found exactly once | |
+| DEV-1 | Add rate limiting to the login endpoint | Story. To Do → In Progress 22:36:08 → **In Review** 22:36:18 → Done 22:36:29 | Today: INCONCLUSIVE (finding 10). Once required steps are judged: COMPLIANT | Today: REQUIRED_STEP_UNOBSERVABLE. Later: REQUIRED_STEP_BEFORE_GATE |
+| DEV-2 | Fix typo in the settings page footer | Bug. To Do → In Progress 22:36:53 → Done 22:37:04, **skipped In Review** | Today: INCONCLUSIVE (finding 10). Once required steps are judged: NON_COMPLIANT | Today: REQUIRED_STEP_UNOBSERVABLE. Later: REQUIRED_STEP_SKIPPED |
 
-Add the extra 6 to 8 CHG requests for the audit screen below, with their expected verdicts.
+Audit screen totals for CHG with policy v1 (14 work items): COMPLIANT 4 (CHG-1, 4, 9, 10), NON_COMPLIANT 3 (CHG-2, 7, 11), INCONCLUSIVE 2 (CHG-3, 12), NOT_APPLICABLE 5 (CHG-5, 6, 8, 13, 14).
