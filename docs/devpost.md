@@ -85,7 +85,7 @@ ProofLine includes a Forge `rovo:agent` with two `action` modules. `check-change
 | "Context around each exception": linked incidents | U5 incidents | Hari, Laiba | Not built | Delete "and incidents linked to it afterwards" |
 | "required steps in any Jira project" | U3 engine judging | Bharath | **Not built**: always INCONCLUSIVE today | Delete the "Any gated workflow" line, or move it to "What's next" |
 | `jira:issueContext`, "a panel on each work item" | Issue panel | Laiba | In PR #4 (draft) | Delete them |
-| "Which changes went live before approval this week?", `find-change-exceptions` | Rovo action | Tanay | Built (PR #3), tests D1 and D2 not run | Keep; if link-only, it answers with a link |
+| "Which changes went live before approval this week?", `find-change-exceptions` | Rovo action | Tanay | Merged. D1 and D2 passed on 22 Dec. Verdict answers need the investigate pipeline; exceptions answers need stored results | Keep; while link-only, it answers with a link |
 | "every list is filtered through the user's own Jira search" | `listChangeKeys` with `asUser()` JQL | Hari | Not built | Delete that challenge line |
 | "131 tests", "28 reason codes" | Engine on the tagged build | Bharath | Counted this morning | Recount on the tagged build |
 | "What we learned" | Team | All | Drafted from what the demo site taught us | Rewrite in your own words if you like |

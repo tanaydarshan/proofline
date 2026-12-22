@@ -72,6 +72,30 @@ export function accountTypeOf(context: unknown): string | null {
   return typeof value === 'string' ? value : null;
 }
 
+/** True when a Rovo invocation names the person asking (context.principal). Never returns the id itself. */
+export function hasAskingUser(context: unknown): boolean {
+  if (context === null || typeof context !== 'object') return false;
+  const principal = (context as Record<string, unknown>).principal;
+  if (principal === null || typeof principal !== 'object') return false;
+  const accountId = (principal as Record<string, unknown>).accountId;
+  return typeof accountId === 'string' && accountId.length > 0;
+}
+
+/**
+ * Rovo actions: the same probes, as the person asking. Probes D1 and D2 passed on 22 Dec 2026: the action
+ * receives the asking user (context.principal) and asUser() works inside it. Without an asking user nothing
+ * can be verified, so it fails closed.
+ */
+export async function authorizeRovo(
+  context: unknown,
+  issueKey: string,
+  calls: ProbeCalls,
+  options: ProbeOptions = {}
+): Promise<Access> {
+  if (!hasAskingUser(context)) return deny('UNVERIFIED');
+  return probeVisibility(issueKey, calls, options);
+}
+
 /** Custom UI: a licensed user, a well-formed key, then the probes. */
 export async function authorizeUi(
   context: unknown,
