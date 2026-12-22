@@ -100,7 +100,7 @@ Status as of the morning of 22 Dec. Recheck every row after the 19:00 code freez
 | Path 2 | U3 required-step judging in the engine | Bharath | **Not built.** Today every required-step rule returns INCONCLUSIVE, REQUIRED_STEP_UNOBSERVABLE (demo-seed.md finding 10) | Delete Path 2, call path 1 "the test", and remove "Code review before Done" from step 2 |
 | Step 3 | U4 audit screen and audit pack | Hari | Shell only | Delete step 3. If a simple list ships instead, describe that |
 | Step 3, "moved by", incidents | U5 | Hari, Laiba | Engine has `gateActorType`, and the Investigate result view already says who moved it (PR #4). Linked incidents and the audit columns are not built | Delete the words for what is missing |
-| Step 4 | Rovo agent and actions; tests D1 and D2 | Tanay | Actions in PR #3; D1 and D2 not run | If link-only: say "it answers with a link to the result" |
+| Step 4 | Rovo agent and actions; tests D1 and D2 | Tanay | Merged. D1 and D2 passed on 22 Dec. The summary tier (verdict and why) is built and lights up when the investigate pipeline returns results; until then Rovo answers with links | If the pipeline is not in by the freeze: say "it answers with a link to the result" |
 | Optional, sample data | "Try with sample data": the real engine on five bundled demo requests (`src/sample/`) | Laiba | In PR #4, built and tested | Delete the line |
 
 Also check on the fresh site:

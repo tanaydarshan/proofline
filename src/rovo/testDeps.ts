@@ -11,6 +11,8 @@ export function fakeDeps(overrides: Partial<RovoDeps> = {}): RovoDeps {
     fetchServerInfoBaseUrl: async () => SITE,
     appIds: () => IDS,
     now: () => 1_000_000,
+    probes: { issueStatus: async () => 200, approvalsStatus: async () => 200 },
+    pipeline: { needsApprovals: async () => true, run: async () => null },
     ...overrides
   };
 }

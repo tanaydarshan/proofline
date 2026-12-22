@@ -1,19 +1,36 @@
 // Rovo action `check-change-compliance`: one work item.
-// Tier today: link-only, with a visibility check as the asking user when asUser() is available.
-// Next tier (plan U6, after probes D1 and D2 pass): return the stored verdict or a pre-flight answer.
+// Summary tier (plan U6): probes D1 and D2 passed on 22 Dec 2026, so after Laiba's probes pass as the asking
+// user, the verdict (or pre-flight answer) and one "why" sentence come back with the link. When the pipeline
+// has no result, or the probes cannot be passed, the answer stays a link and says nothing more.
+import type { ReasonCode, Verdict } from '@proofline/engine';
+import { authorizeRovo } from '../auth/authorize';
 import { normaliseIssueKey } from './inputs';
 import { appPageLink, issueLink } from './links';
 import { describeError, logProbe, probeRecord } from './probe';
 import { forgeDeps, type RovoDeps } from './jira';
 import { resolveSiteUrl } from './site';
+import { summarise, summaryMessage } from './summary';
 
-export type CheckStatus = 'INVALID_INPUT' | 'NOT_VISIBLE' | 'NEEDS_ACCESS' | 'LINK_ONLY' | 'JIRA_UNAVAILABLE';
+export type CheckStatus =
+  | 'INVALID_INPUT'
+  | 'NOT_VISIBLE'
+  | 'NEEDS_ACCESS'
+  | 'LINK_ONLY'
+  | 'VERDICT'
+  | 'PREFLIGHT'
+  | 'JIRA_UNAVAILABLE';
 
 export interface CheckResult {
   status: CheckStatus;
   message: string;
   issueKey?: string;
   currentStatus?: string;
+  /** VERDICT and PREFLIGHT only: "Not compliant", "Ready to start", ... */
+  headline?: string;
+  /** VERDICT only. Pre-flight never carries a verdict. */
+  verdict?: Verdict;
+  reason?: ReasonCode;
+  why?: string;
   links?: { issue?: string; proofline?: string };
 }
 
@@ -75,6 +92,37 @@ export async function checkChangeCompliance(payload: unknown, context: unknown, 
       };
     }
 
+    // Summary tier: only when Jira confirmed this user can see the work item, and only after the probes pass.
+    if (visibility?.status === 200) {
+      try {
+        const needsApprovals = await deps.pipeline.needsApprovals(issueKey);
+        const access = await authorizeRovo(context, issueKey, deps.probes, { needsApprovals });
+        probe.access = access.granted ? 'GRANTED' : access.reason;
+        if (!access.granted && access.reason === 'ISSUE_HIDDEN') {
+          return { status: 'NOT_VISIBLE', message: NOT_VISIBLE_MESSAGE, issueKey };
+        }
+        const result = access.granted ? await deps.pipeline.run(issueKey) : null;
+        if (result) {
+          const summary = summarise(result);
+          probe.tier = summary.status;
+          return {
+            status: summary.status,
+            message: summaryMessage(issueKey, summary, links?.proofline),
+            issueKey,
+            currentStatus: visibility.statusName,
+            headline: summary.headline,
+            verdict: summary.verdict,
+            reason: summary.reason ?? undefined,
+            why: summary.why,
+            links
+          };
+        }
+      } catch (error) {
+        console.warn(`[proofline] summary unavailable, answering with a link: ${error instanceof Error ? error.name : 'unknown error'}`);
+      }
+    }
+
+    probe.tier = 'LINK_ONLY';
     const where = links?.issue ? `: ${links.issue}` : '.';
     return {
       status: 'LINK_ONLY',

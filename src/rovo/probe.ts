@@ -38,6 +38,10 @@ export interface ProbeRecord {
   siteUrlSource?: string;
   asUserStatus?: number;
   asUserError?: string;
+  /** "GRANTED" or the deny reason from authorizeRovo. */
+  access?: string;
+  /** Which tier answered: LINK_ONLY, VERDICT or PREFLIGHT. */
+  tier?: string;
 }
 
 export function probeRecord(action: string, payload: unknown, context: unknown): ProbeRecord {
