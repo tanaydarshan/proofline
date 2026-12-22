@@ -43,7 +43,7 @@ ProofLine is one Forge app with no outside servers.
 - **Forge modules:** `jira:globalPage` and `jira:issueContext` (Custom UI, React), resolvers, `rovo:agent` with the actions `check-change-compliance` and `find-change-exceptions`, and Forge storage.
 - **Scopes:** `read:jira-work`, `read:servicedesk-request` and `storage:app` only. ProofLine never writes to Jira.
 - **Engine:** a pure TypeScript engine rebuilds each request's timeline from Jira's changelog, finds every moment it entered a gated status, picks the policy version in force then, and compares times with a tolerance band. 131 tests cover boundary cases such as equal timestamps, requests created directly in a gated status, and partial reads.
-- **Security:** before reading any evidence, ProofLine confirms, as the signed-in user, that Jira lets them see the request and its approvals.
+- **Security:** before reading any evidence, ProofLine confirms, as the signed-in user, that Jira lets them see the request and its approvals. We tested this with a second user who has no access to the change project: ProofLine shows them nothing but "You can't view this request in Jira."
 
 ## How it meets the technology requirement
 ProofLine is built on Forge and integrates with Jira, Jira Service Management and Rovo. It reads Jira issues, changelogs and JSM approvals through Forge's product APIs. It appears in Jira as a page and as a panel on each work item, and in Rovo as an agent with two reusable actions.
