@@ -32,7 +32,7 @@ ProofLine proves every change followed its approval policy, before, after and ac
 - **After: proof with evidence.** For any change request, ProofLine returns COMPLIANT, NON_COMPLIANT, INCONCLUSIVE or NOT_APPLICABLE, the reason in plain words, and links to the exact approval and history records in Jira.
 - **Before: pre-flight.** On a request that has not started, it answers "Ready to start?" with the same rules.
 - **Across: audit a project in one click.** Pick a project and a period. ProofLine checks every change and shows the compliance rate, the exceptions and their reasons, and an audit pack with evidence links and the policy version used.
-- **Context around each exception.** Whether a person or an app, automation or agent moved the change, and incidents linked to it afterwards.
+- **Context around each exception.** Whether a person or an app, automation or agent moved the change.
 - **Any gated workflow.** JSM approvals ("CAB approval before Implementing") or required steps in any Jira project ("In Review before Done").
 - **In Rovo.** Ask "Is CHG-2 compliant?", "Can I start CHG-5?" or "Which changes went live before approval this week?".
 
@@ -82,7 +82,7 @@ ProofLine includes a Forge `rovo:agent` with two `action` modules. `check-change
 | "Before: pre-flight" and "Can I start CHG-5?" | U2 pre-flight | Bharath, Laiba | Engine `preflight` by Bharath (PR #8, merged); wired into Investigate, the panel, Audit and Rovo by Tanay (PR #9). Tested live on development and staging | Works on staging (22 Dec 12:40): keep |
 | "Across: audit a project in one click", "(audit)" in Accomplishments | U4 audit screen | Hari | Built 22 Dec by Tanay (PR #9): audit screen, summary and Markdown or CSV audit pack | Works on staging (22 Dec 12:40): keep |
 | "Context around each exception": who moved it | U5 actor | Hari, Laiba | Engine and result view have it (PR #4) | Keep if the result view ships |
-| "Context around each exception": linked incidents | U5 incidents | Hari, Laiba | Not built, and not planned today | Delete "and incidents linked to it afterwards" |
+| "Context around each exception": linked incidents | U5 incidents | Hari, Laiba | Not built, and not planned today | Done 22 Dec: the text no longer mentions incidents |
 | "required steps in any Jira project" | U3 engine judging | Bharath | Merged 22 Dec (PR #10, Bharath): step before the gate is COMPLIANT, a skipped step is NON_COMPLIANT only from a complete, stable read. DEV-2 tested live | Keep if DEV-2 shows NON_COMPLIANT live |
 | `jira:issueContext`, "a panel on each work item" | Issue panel | Laiba | In PR #4 (draft) | Delete them |
 | "Which changes went live before approval this week?", `find-change-exceptions` | Rovo action | Tanay | Merged. D1 and D2 passed on 22 Dec. Built 22 Dec by Tanay (PR #9): verdict answers use the pipeline; exceptions answers read stored results and check up to 5 live | Keep |
