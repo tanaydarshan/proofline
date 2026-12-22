@@ -77,7 +77,7 @@ Site time zone is America/New_York (UTC−5). All times below are site time on 2
 7. **Checked with the real engine on 22 Dec.** The CHG-1 to CHG-14 history and approvals were read from the site's REST APIs and run through `evaluateIssue` (the engine at `3fc8954`, which is what `main` has since PR #1) with policy `change-approval-chg` v1. Every CHG headline and reason below matched.
 8. **An automation move is recorded with author account type `app`.** CHG-7's move into Implementing at 22:04:30 was made by the automation rule, and its changelog entry's author has `accountType: "app"`; moves made by people have `"atlassian"`. The engine turns this into `gateActorType: APP`, so the verdict can say "moved by an app". The automation move also made JSM delete the pending approval, exactly as in finding 2.
 9. **The engine only checks scope when a gate is entered.** CHG-8 is an incident (outside the policy's work types) and never enters Implementing, so its result is NOT_APPLICABLE with reason NO_GATE_EVENT, not OUT_OF_SCOPE. OUT_OF_SCOPE only appears for an out-of-scope item that does enter a gate status.
-10. **Required-step rules are not judged yet (engine, Bharath).** `issue.ts` records REQUIRED_STEP_UNOBSERVABLE for every rule that has no `approvalName`, on every branch including `main`. Run with a "In Review before Done" rule on DEV, both DEV-1 and DEV-2 come out INCONCLUSIVE, REQUIRED_STEP_UNOBSERVABLE. The reasons REQUIRED_STEP_BEFORE_GATE and REQUIRED_STEP_SKIPPED exist in `verdict.ts` but nothing produces them. Until they are implemented, the DEV part of the video shows INCONCLUSIVE, or is left out.
+10. **Required-step rules are judged since PR #10 (22 Dec).** With the "In Review before Done" policy on DEV, DEV-1 is COMPLIANT (REQUIRED_STEP_BEFORE_GATE) and DEV-2 is NON_COMPLIANT (REQUIRED_STEP_SKIPPED), checked live. Before that, both came out INCONCLUSIVE.
 
 ## Project DEV (Jira Software)
 
@@ -116,7 +116,7 @@ All created 21 Dec 2026, site time (UTC−5). Each CHG request was raised on beh
 | CHG-13 | Migrate file shares to the new NAS | Review → Authorize 22:17:22; approval created 22:17:23, declined 22:17:30 → Declined | NOT_APPLICABLE (never reached the gate) | NO_GATE_EVENT |
 | CHG-14 | Increase API gateway rate limits | Review → Authorize 22:31:15; approval created 22:31:15, approved 22:31:23 → Awaiting implementation 22:31:23. Leave it there | NOT_APPLICABLE today. Pre-flight: Ready to start | NO_GATE_EVENT |
 | (next free key) | (Hari and Bharath, test B4) Created directly in Implementing | Use the next free CHG key (CHG-15 or later); CHG-8 to CHG-14 are now demo data | Gate found exactly once | |
-| DEV-1 | Add rate limiting to the login endpoint | Story. To Do → In Progress 22:36:08 → **In Review** 22:36:18 → Done 22:36:29 | Today: INCONCLUSIVE (finding 10). Once required steps are judged: COMPLIANT | Today: REQUIRED_STEP_UNOBSERVABLE. Later: REQUIRED_STEP_BEFORE_GATE |
-| DEV-2 | Fix typo in the settings page footer | Bug. To Do → In Progress 22:36:53 → Done 22:37:04, **skipped In Review** | Today: INCONCLUSIVE (finding 10). Once required steps are judged: NON_COMPLIANT | Today: REQUIRED_STEP_UNOBSERVABLE. Later: REQUIRED_STEP_SKIPPED |
+| DEV-1 | Add rate limiting to the login endpoint | Story. To Do → In Progress 22:36:08 → **In Review** 22:36:18 → Done 22:36:29 | COMPLIANT | REQUIRED_STEP_BEFORE_GATE |
+| DEV-2 | Fix typo in the settings page footer | Bug. To Do → In Progress 22:36:53 → Done 22:37:04, **skipped In Review** | NON_COMPLIANT | REQUIRED_STEP_SKIPPED |
 
 Audit screen totals for CHG with policy v1 (14 work items): COMPLIANT 4 (CHG-1, 4, 9, 10), NON_COMPLIANT 3 (CHG-2, 7, 11), INCONCLUSIVE 2 (CHG-3, 12), NOT_APPLICABLE 5 (CHG-5, 6, 8, 13, 14).

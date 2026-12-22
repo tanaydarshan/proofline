@@ -1,6 +1,6 @@
 # ProofLine judge guide
 
-Owner: Tanay. Part 1 is pasted in full into the Devpost "Testing instructions" field. Part 2 is for the team only: go through it after the 19:00 code freeze, cut what did not ship, then delete it from the pasted text.
+How to install and test ProofLine on your own Jira site. The same steps are in the Devpost testing instructions.
 
 ---
 
@@ -81,30 +81,3 @@ Jira's standard change workflow has no way to approve a change after work has st
 
 - **Permissions:** someone who cannot see a request in Jira gets "You can't view this request in Jira." and no data. Tested on 22 Dec with a user who has no access to the CHG project.
 - **No changes to test on?** On **Investigate**, press **Try with sample data** and pick one of five change requests from our demo site. ProofLine's real engine judges them on the spot, and the page labels them as sample data. Nothing is read from your site.
-
----
-
-## Part 2: Team notes (delete before pasting)
-
-Status at 13:40 on 22 Dec, after the production release (v1.0.0). The fresh-site run of Part 1 is still to do.
-
-| Part 1 step | Needs | Owner | Status this morning | If it has not shipped by 19:00 |
-|---|---|---|---|---|
-| Step 1, install | Production deploy, installation link, App ID | Tanay | v1.0.0 deployed to production 13:15; installation link made 13:30; installed from the link on the demo site 13:50 and checked | Still to do: Part 1 from start to end on a site with no data |
-| Step 1, three tabs | Global page with Investigate, Audit, Policies | Laiba | Merged (PR #4); all three tabs live on staging | Nothing to cut |
-| Step 2 | Policies screen and recommended policies | Tanay | Merged (PR #3); both recommendations published on staging from an empty install, 12:40 | Nothing to cut |
-| 1a steps 3 and 4 (Not ready yet, Ready to start) | U2 pre-flight: engine `preflight` and the panel | Bharath, Laiba | Engine by Bharath (PR #8, merged), wired in by Tanay (PR #9); tested live on development | Passed on staging, 22 Dec 12:40 (CHG-5, CHG-14) |
-| 1a step 6, 1b, 1c (verdicts) | `investigate` pipeline: retrieval, storage, resolver | Hari, Laiba | Built 22 Dec by Tanay (PR #9): retrieval, storage and the pipeline behind the resolver | Passed on staging, 22 Dec 12:40 (CHG-1 to 3) |
-| "The ProofLine panel" | Issue panel | Laiba | Merged (PR #4); CHG-5's panel shows "Not ready yet" on staging, 13:35 | Nothing to cut |
-| 1c | Nothing new in ProofLine | Tanay | Workflow steps not yet tried on a fresh site | Time it on the fresh site; keep it optional |
-| Path 2 | U3 required-step judging in the engine | Bharath | Merged (PR #10); DEV-2 NON_COMPLIANT on staging, 12:40 | Nothing to cut |
-| Step 3 | U4 audit screen and audit pack | Hari | Built 22 Dec by Tanay (PR #9) | Passed on staging, 22 Dec 12:40 (14 checked, 44%) |
-| Step 3, "moved by", incidents | U5 | Hari, Laiba | Engine has `gateActorType`, and the Investigate result view already says who moved it (PR #4). The audit has a "Moved by" column. Linked incidents are not built, and step 3 no longer mentions them | Nothing more |
-| Step 4 | Rovo agent and actions; tests D1 and D2 | Tanay | Merged. D1 and D2 passed on 22 Dec. The summary tier (verdict and why) and the exceptions list are built on the pipeline (Built 22 Dec by Tanay (PR #9)) | Exceptions starter passed on staging, 22 Dec 12:40; the other two passed on development |
-| Optional, sample data | "Try with sample data": the real engine on five bundled demo requests (`src/sample/`) | Laiba | Merged (PR #4); CHG-7 sample judged on staging, 13:35 | Nothing to cut |
-
-Also check on the fresh site:
-
-- Which group the site admin can put in **Approver groups** on a fresh IT service management space, and whether "raise on behalf of" needs a customer to be created first. Rewrite "Before you start" with what you find.
-- That the recommended policy on a fresh site is named "Authorize approval before Implementing", as on the demo site.
-- That the whole of Part 1 takes 10 minutes or less.

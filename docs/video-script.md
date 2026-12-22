@@ -1,4 +1,6 @@
-# Demo video script (about 4 min 45 s)
+# Demo video script (planning draft)
+
+The [final video](https://youtu.be/-emep1-AvQk) is 3 min 26 s and differs from this draft: scenes are shorter, CHG-5 is shown waiting and is not approved on camera, and CHG-14 shows "Ready to start".
 
 Owners: Hari (narration and editing) and Tanay (recording on the demo site). Video public on YouTube by **22:00 IST on 22 Dec**.
 
