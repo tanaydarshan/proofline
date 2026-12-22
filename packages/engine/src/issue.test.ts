@@ -214,11 +214,23 @@ describe('result', () => {
     }
   });
 
-  it('does not judge a required-step rule yet', () => {
+  it('judges a required-step rule with no approvals at all', () => {
     const { ruleId, display, gateStatusIds, includeInitialStatus } = rule;
-    const stepRule = { ruleId, display, gateStatusIds, includeInitialStatus, requiredPriorStatusIds: ['2'] };
-    const result = run({ policies: [policy({ rules: [stepRule] })] });
-    expect(result.headline).toBe('INCONCLUSIVE');
+    const step = { ruleId, display, gateStatusIds, includeInitialStatus, requiredPriorStatusIds: ['2'] };
+    const policies = [policy({ scope: { projectIds: ['10010'], issueTypeIds: [] }, rules: [step] })];
+    const reviewed = [moved('1', OPEN, '2', at(9)), moved('2', '2', IMPLEMENTING, at(11))];
+    const unread = { approvalsRead: 'FAILED' as const };
+
+    const done = run({ policies, changelog: reviewed, ...unread });
+    expect(done.headline).toBe('COMPLIANT');
+    expect(done.evaluations).toMatchObject([{ reason: Reason.REQUIRED_STEP_BEFORE_GATE, final: true }]);
+
+    const skipped = run({ policies, changelog: implementing, ...unread });
+    expect(skipped.headline).toBe('NON_COMPLIANT');
+    expect(skipped.evaluations).toMatchObject([{ reason: Reason.REQUIRED_STEP_SKIPPED, gateActorType: 'APP' }]);
+
+    expect(run({ policies, changelog: implementing, changelogRead: 'PARTIAL' }).headline).toBe('INCONCLUSIVE');
+    expect(run({ policies, changelog: implementing, stable: false }).headline).toBe('INCONCLUSIVE');
   });
 });
 

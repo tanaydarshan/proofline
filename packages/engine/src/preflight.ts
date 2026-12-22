@@ -9,8 +9,8 @@ import type { CanonicalEvent, EpochMs } from './events.js';
 import { byPolicy, rollUp } from './issue.js';
 import { evaluationKey } from './key.js';
 import { normalise } from './normalise.js';
-import type { ApprovalRule, PolicyRule, PolicyVersion } from './policy.js';
-import { evaluateRule } from './rule.js';
+import type { ApprovalRule, PolicyRule, PolicyVersion, PriorStatusRule } from './policy.js';
+import { evaluateRule, evaluateStepRule } from './rule.js';
 import { scopeVerdict } from './scope.js';
 import { selectVersion } from './select.js';
 import { Reason, verdictOf, type PersistedVerdict, type ReasonCode } from './verdict.js';
@@ -30,6 +30,10 @@ function preflightReason(reason: ReasonCode, named: ApprovalCycle[]): ReasonCode
       return Reason.PREFLIGHT_STEP_NOT_TAKEN;
     case 'APPROVAL_PREDATES_ANCHOR':
       return Reason.PREFLIGHT_APPROVED_BEFORE_STEP;
+    case 'REQUIRED_STEP_BEFORE_GATE':
+      return Reason.PREFLIGHT_STEP_DONE;
+    case 'REQUIRED_STEP_SKIPPED':
+      return Reason.PREFLIGHT_STEP_MISSING;
     default:
       // Any other accusing answer (an approval that completes after "now" can only be clock skew)
       // becomes "cannot tell". The rest are already INCONCLUSIVE and pass through.
@@ -118,12 +122,19 @@ export function preflight(input: EvaluationInput, gateStatusId: string, nowMs: E
       if (scope === 'UNKNOWN') {
         add(version, rule, Reason.SCOPE_UNRESOLVABLE, {});
       } else if (rule.approvalName === undefined) {
-        // Required-step rules are not judged yet (plan U3), so nothing is claimed about them.
-        add(version, rule, Reason.REQUIRED_STEP_UNOBSERVABLE, {});
+        addStepRule(version, rule);
       } else {
         addApprovalRule(version, rule);
       }
     }
+  }
+
+  function addStepRule(version: PolicyVersion, rule: PriorStatusRule): void {
+    const lookup = lookupAnchor(timeline, gate, rule.requiredPriorStatusIds);
+    const outcome = evaluateStepRule({ rule, gate, lookup, stable: retrieval.stable });
+    add(version, rule, preflightReason(outcome.reason, []), {
+      evidence: outcome.evidence.filter((ref) => ref.id !== gate.id),
+    });
   }
 
   function addApprovalRule(version: PolicyVersion, rule: ApprovalRule): void {
